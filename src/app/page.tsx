@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, CalendarCheck, Flame, MapPin, Truck, Users } from "lucide-react";
-import { prisma } from "@/lib/prisma";
-import { getLiveFloorStatus, getPublicSettings } from "@/lib/reservations-service";
+import { getLiveFloorStatus, getMenuCatalog, getPublicSettings } from "@/lib/reservations-service";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { HeroParallax } from "@/components/HeroParallax";
 import { Reveal } from "@/components/MotionProvider";
@@ -12,24 +11,13 @@ import { SiteFooter, SiteHeader, WhatsAppFab } from "@/components/SiteShell";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [settings, floor, signatureDishes] = await Promise.all([
+  const [settings, floor, catalog] = await Promise.all([
     getPublicSettings(),
     getLiveFloorStatus(),
-    prisma.menuItem.findMany({
-      where: { isAvailable: true, isSignature: true },
-      orderBy: { sortOrder: "asc" },
-      select: {
-        id: true,
-        name: true,
-        marathiName: true,
-        description: true,
-        priceInr: true,
-        dietType: true,
-        spiceLevel: true,
-      },
-    }),
+    getMenuCatalog({ onlyAvailable: true, onlySignature: true }),
   ]);
 
+  const signatureDishes = catalog.items;
   const zones = Array.from(
     floor.tables.reduce((map, t) => {
       const cur = map.get(t.zone) ?? { total: 0, empty: 0 };
@@ -44,10 +32,8 @@ export default async function HomePage() {
     <>
       <SiteHeader settings={settings} />
       <main>
-        {/* 1. Hero */}
         <HeroParallax settings={settings} />
 
-        {/* 2. Live Table Availability Strip */}
         <section className="border-b border-border-warm bg-sand py-10">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="flex flex-wrap items-end justify-between gap-4">
@@ -88,7 +74,6 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* 3. Signature Dishes Carousel */}
         <section className="py-16 sm:py-24">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <Reveal>
@@ -113,7 +98,6 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* 4. Heritage & Family Hospitality */}
         <section className="bg-sand py-16 sm:py-24">
           <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-2 lg:px-8">
             <Reveal>
@@ -187,7 +171,6 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* 5. Community Highlights & Direct Google Maps Review */}
         <section className="py-16 sm:py-24">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <Reveal>
@@ -204,7 +187,6 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* 6. Compact Map & Call-to-Action */}
         <section className="bg-espresso py-14 text-ivory">
           <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
             <div className="lg:col-span-5">

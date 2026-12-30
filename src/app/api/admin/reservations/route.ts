@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { asBool, asIso, getD1 } from "@/lib/d1";
 import { getAdminSession } from "@/lib/auth";
 import { getLiveFloorStatus, getPublicSettings } from "@/lib/reservations-service";
 
@@ -7,43 +7,48 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   const session = await getAdminSession();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const settings = await getPublicSettings();
   const floor = await getLiveFloorStatus(new Date());
-  const reservations = await prisma.reservation.findMany({
-    where: {
-      startAt: { gte: new Date(Date.now() - 12 * 60 * 60_000) },
-    },
-    include: {
-      table: true,
-      events: { orderBy: { createdAt: "desc" }, take: 5 },
-    },
-    orderBy: [{ startAt: "asc" }],
-    take: 100,
-  });
+  const db = await getD1();
+  const sinceIso = new Date(Date.now() - 12 * 60 * 60_000).toISOString();
+
+  const res = await db
+    .prepare(
+      `SELECT r.*, t.code AS tableCode, t.zone AS tableZone, t.capacity AS tableCapacity
+       FROM Reservation r
+       INNER JOIN DiningTable t ON t.id = r.tableId
+       WHERE r.startAt >= ?
+       ORDER BY r.startAt ASC
+       LIMIT 100`
+    )
+    .bind(sinceIso)
+    .all<Record<string, unknown>>();
 
   return NextResponse.json({
     session: { name: session.name, email: session.email, role: session.role },
     settings,
     floor,
-    reservations: reservations.map((r) => ({
-      id: r.id,
-      refCode: r.refCode,
-      guestName: r.guestName,
-      guestPhone: r.guestPhone,
-      partySize: r.partySize,
-      startAt: r.startAt.toISOString(),
-      endAt: r.endAt.toISOString(),
-      status: r.status,
-      kidsMildOption: r.kidsMildOption,
-      celebrationSetup: r.celebrationSetup,
-      notes: r.notes,
-      tableId: r.tableId,
-      table: r.table,
-      events: r.events,
+    reservations: (res.results ?? []).map((r) => ({
+      id: String(r.id),
+      refCode: String(r.refCode),
+      guestName: String(r.guestName),
+      guestPhone: String(r.guestPhone),
+      partySize: Number(r.partySize),
+      startAt: asIso(r.startAt),
+      endAt: asIso(r.endAt),
+      status: String(r.status),
+      kidsMildOption: asBool(r.kidsMildOption),
+      celebrationSetup: asBool(r.celebrationSetup),
+      notes: String(r.notes ?? ""),
+      tableId: Number(r.tableId),
+      table: {
+        id: Number(r.tableId),
+        code: String(r.tableCode),
+        zone: String(r.tableZone),
+        capacity: Number(r.tableCapacity),
+      },
     })),
   });
 }

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { getD1 } from "@/lib/d1";
 import { getAdminSession, isSameOrigin } from "@/lib/auth";
 import { adminTablePatchSchema } from "@/lib/validators";
 
@@ -23,9 +23,18 @@ export async function PATCH(
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Invalid update." }, { status: 400 });
   }
 
-  const table = await prisma.diningTable.update({
-    where: { id: tableId },
-    data: parsed.data,
-  });
-  return NextResponse.json({ table });
+  const fields: string[] = [];
+  const vals: unknown[] = [];
+  if (parsed.data.label !== undefined) { fields.push("label = ?"); vals.push(parsed.data.label); }
+  if (parsed.data.zone !== undefined) { fields.push("zone = ?"); vals.push(parsed.data.zone); }
+  if (parsed.data.capacity !== undefined) { fields.push("capacity = ?"); vals.push(parsed.data.capacity); }
+  if (parsed.data.isActive !== undefined) { fields.push("isActive = ?"); vals.push(parsed.data.isActive ? 1 : 0); }
+  if (parsed.data.manualStatus !== undefined) { fields.push("manualStatus = ?"); vals.push(parsed.data.manualStatus); }
+  fields.push("updatedAt = ?");
+  vals.push(new Date().toISOString());
+  vals.push(tableId);
+
+  const db = await getD1();
+  await db.prepare(`UPDATE DiningTable SET ${fields.join(", ")} WHERE id = ?`).bind(...vals).run();
+  return NextResponse.json({ ok: true, id: tableId });
 }

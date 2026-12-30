@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { asBool, asIso, getD1 } from "@/lib/d1";
 import { hashToken, safeEqualHex } from "@/lib/crypto";
 import { getPublicSettings, releaseExpiredReservations } from "@/lib/reservations-service";
 import { buildWhatsAppUrl, formatReservationMessage } from "@/lib/whatsapp";
@@ -20,45 +20,54 @@ export async function GET(
   const settings = await getPublicSettings();
   await releaseExpiredReservations(settings.gracePeriodMin);
 
-  const row = await prisma.reservation.findUnique({
-    where: { refCode: ref.toUpperCase() },
-    include: { table: true },
-  });
-  if (!row || !safeEqualHex(hashToken(rawToken), row.manageTokenHash)) {
+  const db = await getD1();
+  const row = await db
+    .prepare(
+      `SELECT r.*, t.code AS tableCode, t.label AS tableLabel, t.zone AS tableZone, t.capacity AS tableCapacity
+       FROM Reservation r
+       INNER JOIN DiningTable t ON t.id = r.tableId
+       WHERE r.refCode = ? LIMIT 1`
+    )
+    .bind(ref.toUpperCase())
+    .first<Record<string, unknown>>();
+
+  if (!row || !safeEqualHex(hashToken(rawToken), String(row.manageTokenHash))) {
     return NextResponse.json({ error: "Booking not found or invalid link." }, { status: 404 });
   }
 
+  const startIso = asIso(row.startAt);
+  const guestPhone = String(row.guestPhone);
   const message = formatReservationMessage({
     restaurantName: settings.name,
-    refCode: row.refCode,
-    tableCode: row.table.code,
-    zone: row.table.zone,
-    guestName: row.guestName,
-    guestPhone: row.guestPhone,
-    partySize: row.partySize,
-    startAtIso: row.startAt.toISOString(),
-    kidsMildOption: row.kidsMildOption,
-    celebrationSetup: row.celebrationSetup,
-    notes: row.notes,
+    refCode: String(row.refCode),
+    tableCode: String(row.tableCode),
+    zone: String(row.tableZone),
+    guestName: String(row.guestName),
+    guestPhone,
+    partySize: Number(row.partySize),
+    startAtIso: startIso,
+    kidsMildOption: asBool(row.kidsMildOption),
+    celebrationSetup: asBool(row.celebrationSetup),
+    notes: String(row.notes ?? ""),
   });
 
   return NextResponse.json({
     reservation: {
-      refCode: row.refCode,
-      status: row.status,
-      guestName: row.guestName,
-      maskedPhone: `XXXXXX${row.guestPhone.slice(-4)}`,
-      partySize: row.partySize,
-      startAt: row.startAt.toISOString(),
-      endAt: row.endAt.toISOString(),
-      kidsMildOption: row.kidsMildOption,
-      celebrationSetup: row.celebrationSetup,
-      notes: row.notes,
+      refCode: String(row.refCode),
+      status: String(row.status),
+      guestName: String(row.guestName),
+      maskedPhone: `XXXXXX${guestPhone.slice(-4)}`,
+      partySize: Number(row.partySize),
+      startAt: startIso,
+      endAt: asIso(row.endAt),
+      kidsMildOption: asBool(row.kidsMildOption),
+      celebrationSetup: asBool(row.celebrationSetup),
+      notes: String(row.notes ?? ""),
       table: {
-        code: row.table.code,
-        label: row.table.label,
-        zone: row.table.zone,
-        capacity: row.table.capacity,
+        code: String(row.tableCode),
+        label: String(row.tableLabel),
+        zone: String(row.tableZone),
+        capacity: Number(row.tableCapacity),
       },
     },
     whatsappUrl: buildWhatsAppUrl(settings.whatsappNumber, message),

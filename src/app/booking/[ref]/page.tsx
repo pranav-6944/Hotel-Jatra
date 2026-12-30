@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { prisma } from "@/lib/prisma";
+import { asBool, asIso, getD1 } from "@/lib/d1";
 import { hashToken, safeEqualHex } from "@/lib/crypto";
 import { getPublicSettings, releaseExpiredReservations } from "@/lib/reservations-service";
 import { buildWhatsAppUrl, formatReservationMessage } from "@/lib/whatsapp";
@@ -20,15 +20,24 @@ export default async function BookingStatusPage({
   const settings = await getPublicSettings();
   await releaseExpiredReservations(settings.gracePeriodMin);
 
+  const db = await getD1();
   const row = rawToken
-    ? await prisma.reservation.findUnique({
-        where: { refCode: ref.toUpperCase() },
-        include: { table: true },
-      })
+    ? await db
+        .prepare(
+          `SELECT r.*, t.code AS tableCode, t.label AS tableLabel, t.zone AS tableZone, t.capacity AS tableCapacity
+           FROM Reservation r
+           INNER JOIN DiningTable t ON t.id = r.tableId
+           WHERE r.refCode = ? LIMIT 1`
+        )
+        .bind(ref.toUpperCase())
+        .first<Record<string, unknown>>()
     : null;
 
   const valid =
-    row && rawToken && safeEqualHex(hashToken(rawToken), row.manageTokenHash);
+    row && rawToken && safeEqualHex(hashToken(rawToken), String(row.manageTokenHash));
+
+  const startIso = row ? asIso(row.startAt) : "";
+  const guestPhone = row ? String(row.guestPhone) : "";
 
   return (
     <>
@@ -37,21 +46,21 @@ export default async function BookingStatusPage({
         {valid && row && rawToken ? (
           <BookingTrackerClient
             initialBooking={{
-              refCode: row.refCode,
-              status: row.status,
-              guestName: row.guestName,
-              maskedPhone: `XXXXXX${row.guestPhone.slice(-4)}`,
-              partySize: row.partySize,
-              startAt: row.startAt.toISOString(),
-              endAt: row.endAt.toISOString(),
-              kidsMildOption: row.kidsMildOption,
-              celebrationSetup: row.celebrationSetup,
-              notes: row.notes,
+              refCode: String(row.refCode),
+              status: String(row.status),
+              guestName: String(row.guestName),
+              maskedPhone: `XXXXXX${guestPhone.slice(-4)}`,
+              partySize: Number(row.partySize),
+              startAt: startIso,
+              endAt: asIso(row.endAt),
+              kidsMildOption: asBool(row.kidsMildOption),
+              celebrationSetup: asBool(row.celebrationSetup),
+              notes: String(row.notes ?? ""),
               table: {
-                code: row.table.code,
-                label: row.table.label,
-                zone: row.table.zone,
-                capacity: row.table.capacity,
+                code: String(row.tableCode),
+                label: String(row.tableLabel),
+                zone: String(row.tableZone),
+                capacity: Number(row.tableCapacity),
               },
             }}
             rawToken={rawToken}
@@ -60,16 +69,16 @@ export default async function BookingStatusPage({
               settings.whatsappNumber,
               formatReservationMessage({
                 restaurantName: settings.name,
-                refCode: row.refCode,
-                tableCode: row.table.code,
-                zone: row.table.zone,
-                guestName: row.guestName,
-                guestPhone: row.guestPhone,
-                partySize: row.partySize,
-                startAtIso: row.startAt.toISOString(),
-                kidsMildOption: row.kidsMildOption,
-                celebrationSetup: row.celebrationSetup,
-                notes: row.notes,
+                refCode: String(row.refCode),
+                tableCode: String(row.tableCode),
+                zone: String(row.tableZone),
+                guestName: String(row.guestName),
+                guestPhone,
+                partySize: Number(row.partySize),
+                startAtIso: startIso,
+                kidsMildOption: asBool(row.kidsMildOption),
+                celebrationSetup: asBool(row.celebrationSetup),
+                notes: String(row.notes ?? ""),
               })
             )}
           />

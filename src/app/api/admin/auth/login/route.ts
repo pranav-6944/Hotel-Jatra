@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { asBool, getD1 } from "@/lib/d1";
 import { verifyPassword } from "@/lib/crypto";
 import { isSameOrigin, setAdminSessionCookie } from "@/lib/auth";
 import { checkRateLimit, clientIp } from "@/lib/rate-limit";
@@ -26,20 +26,30 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Enter a valid email and password." }, { status: 400 });
   }
 
+  const db = await getD1();
   const email = parsed.data.email.toLowerCase();
-  const user = await prisma.adminUser.findUnique({ where: { email } });
-  if (!user || !user.isActive || !verifyPassword(parsed.data.password, user.passwordHash)) {
+  const user = await db
+    .prepare("SELECT id, email, name, role, passwordHash, isActive FROM AdminUser WHERE email = ? LIMIT 1")
+    .bind(email)
+    .first<Record<string, unknown>>();
+
+  if (!user || !asBool(user.isActive) || !verifyPassword(parsed.data.password, String(user.passwordHash))) {
     return NextResponse.json({ error: "Invalid email or password." }, { status: 401 });
   }
 
   await setAdminSessionCookie({
-    userId: user.id,
-    email: user.email,
-    name: user.name,
-    role: user.role,
+    userId: Number(user.id),
+    email: String(user.email),
+    name: String(user.name),
+    role: String(user.role),
   });
 
   return NextResponse.json({
-    user: { id: user.id, email: user.email, name: user.name, role: user.role },
+    user: {
+      id: Number(user.id),
+      email: String(user.email),
+      name: String(user.name),
+      role: String(user.role),
+    },
   });
 }

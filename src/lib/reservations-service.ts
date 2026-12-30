@@ -1,51 +1,34 @@
-import { prisma } from "./prisma";
+import crypto from "node:crypto";
+import { asBool, asIso, getD1, mapSettings, type SettingsRow } from "./d1";
 import {
-  ACTIVE_STATUSES,
   deriveTableLiveStatus,
   isReservationExpired,
   type BookingPolicy,
   type LiveTableStatus,
 } from "./booking-rules";
 
-export async function getPublicSettings() {
-  const existing = await prisma.restaurantSettings.findUnique({ where: { id: 1 } });
-  if (existing) return existing;
-  return prisma.restaurantSettings.create({ data: { id: 1 } });
+export interface MenuCategoryDTO {
+  id: number;
+  slug: string;
+  name: string;
+  marathiName: string;
+  sortOrder: number;
 }
 
-/** Auto-releases unseated reservations whose arrival + grace period has passed. */
-export async function releaseExpiredReservations(gracePeriodMin: number): Promise<number> {
-  const now = new Date();
-  const candidates = await prisma.reservation.findMany({
-    where: {
-      status: { in: ["PENDING", "CONFIRMED"] },
-      startAt: { lt: new Date(now.getTime() - gracePeriodMin * 60_000) },
-    },
-    select: { id: true, status: true, startAt: true },
-  });
-
-  const expired = candidates.filter((r) => isReservationExpired(r, now, gracePeriodMin));
-  if (expired.length === 0) return 0;
-
-  await prisma.$transaction(
-    expired.flatMap((r) => [
-      prisma.reservation.update({
-        where: { id: r.id },
-        data: { status: "NO_SHOW" },
-      }),
-      prisma.bookingEvent.create({
-        data: {
-          reservationId: r.id,
-          actor: "SYSTEM",
-          fromStatus: r.status,
-          toStatus: "NO_SHOW",
-          note: `Auto-released after ${gracePeriodMin}-minute grace period.`,
-        },
-      }),
-    ])
-  );
-
-  return expired.length;
+export interface MenuItemDTO {
+  id: number;
+  slug: string;
+  categoryId: number;
+  category: { id: number; slug: string; name: string };
+  name: string;
+  marathiName: string;
+  description: string;
+  priceInr: number;
+  dietType: string;
+  spiceLevel: number;
+  isSignature: boolean;
+  isAvailable: boolean;
+  sortOrder: number;
 }
 
 export interface PublicFloorTable {
@@ -59,10 +42,116 @@ export interface PublicFloorTable {
   liveStatus: LiveTableStatus;
 }
 
+export async function getPublicSettings(): Promise<SettingsRow> {
+  const db = await getD1();
+  const row = await db
+    .prepare("SELECT * FROM RestaurantSettings WHERE id = 1 LIMIT 1")
+    .first<Record<string, unknown>>();
+  if (row) return mapSettings(row);
+  await db.prepare("INSERT OR IGNORE INTO RestaurantSettings (id) VALUES (1)").run();
+  const fresh = await db
+    .prepare("SELECT * FROM RestaurantSettings WHERE id = 1 LIMIT 1")
+    .first<Record<string, unknown>>();
+  return mapSettings(fresh ?? {});
+}
+
+export async function getMenuCatalog(options?: { onlyAvailable?: boolean; onlySignature?: boolean }) {
+  const db = await getD1();
+  const catRes = await db
+    .prepare("SELECT id, slug, name, marathiName, sortOrder FROM MenuCategory ORDER BY sortOrder ASC")
+    .all<Record<string, unknown>>();
+
+  const conditions: string[] = [];
+  if (options?.onlyAvailable) conditions.push("m.isAvailable = 1");
+  if (options?.onlySignature) conditions.push("m.isSignature = 1");
+  const whereSql = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
+
+  const itemRes = await db
+    .prepare(
+      `SELECT m.*, c.slug AS catSlug, c.name AS catName
+       FROM MenuItem m
+       INNER JOIN MenuCategory c ON c.id = m.categoryId
+       ${whereSql}
+       ORDER BY m.sortOrder ASC, m.name ASC`
+    )
+    .all<Record<string, unknown>>();
+
+  const categories: MenuCategoryDTO[] = (catRes.results ?? []).map((r) => ({
+    id: Number(r.id),
+    slug: String(r.slug),
+    name: String(r.name),
+    marathiName: String(r.marathiName),
+    sortOrder: Number(r.sortOrder),
+  }));
+
+  const items: MenuItemDTO[] = (itemRes.results ?? []).map((r) => ({
+    id: Number(r.id),
+    slug: String(r.slug),
+    categoryId: Number(r.categoryId),
+    category: {
+      id: Number(r.categoryId),
+      slug: String(r.catSlug),
+      name: String(r.catName),
+    },
+    name: String(r.name),
+    marathiName: String(r.marathiName ?? ""),
+    description: String(r.description ?? ""),
+    priceInr: Number(r.priceInr),
+    dietType: String(r.dietType),
+    spiceLevel: Number(r.spiceLevel ?? 1),
+    isSignature: asBool(r.isSignature),
+    isAvailable: asBool(r.isAvailable),
+    sortOrder: Number(r.sortOrder ?? 0),
+  }));
+
+  return { categories, items };
+}
+
+/** Auto-releases unseated reservations whose arrival + grace period has passed. */
+export async function releaseExpiredReservations(gracePeriodMin: number): Promise<number> {
+  const db = await getD1();
+  const now = new Date();
+  const cutoffIso = new Date(now.getTime() - gracePeriodMin * 60_000).toISOString();
+
+  const candidates = await db
+    .prepare(
+      `SELECT id, status, startAt FROM Reservation
+       WHERE status IN ('PENDING', 'CONFIRMED') AND startAt < ?`
+    )
+    .bind(cutoffIso)
+    .all<{ id: string; status: string; startAt: string }>();
+
+  const expired = (candidates.results ?? []).filter((r) =>
+    isReservationExpired({ status: r.status, startAt: new Date(asIso(r.startAt)) }, now, gracePeriodMin)
+  );
+  if (expired.length === 0) return 0;
+
+  const nowIso = now.toISOString();
+  const stmts = expired.flatMap((r) => [
+    db
+      .prepare("UPDATE Reservation SET status = 'NO_SHOW', updatedAt = ? WHERE id = ?")
+      .bind(nowIso, r.id),
+    db
+      .prepare(
+        "INSERT INTO BookingEvent (id, reservationId, actor, fromStatus, toStatus, note, createdAt) VALUES (?, ?, 'SYSTEM', ?, 'NO_SHOW', ?, ?)"
+      )
+      .bind(
+        crypto.randomUUID(),
+        r.id,
+        r.status,
+        `Auto-released after ${gracePeriodMin}-minute grace period.`,
+        nowIso
+      ),
+  ]);
+  await db.batch(stmts);
+  return expired.length;
+}
+
 export async function getLiveFloorStatus(requestedStart?: Date) {
   const settings = await getPublicSettings();
   await releaseExpiredReservations(settings.gracePeriodMin);
 
+  const db = await getD1();
   const now = new Date();
   const policy: BookingPolicy = {
     maxAdvanceHours: settings.maxAdvanceHours,
@@ -70,46 +159,55 @@ export async function getLiveFloorStatus(requestedStart?: Date) {
     gracePeriodMin: settings.gracePeriodMin,
   };
 
-  const windowStart = requestedStart && !Number.isNaN(requestedStart.getTime()) ? requestedStart : now;
+  const windowStart =
+    requestedStart && !Number.isNaN(requestedStart.getTime()) ? requestedStart : now;
   const windowEnd = new Date(windowStart.getTime() + policy.slotDurationMin * 60_000);
 
-  const [tables, activeReservations] = await Promise.all([
-    prisma.diningTable.findMany({
-      where: { isActive: true },
-      orderBy: [{ zone: "asc" }, { gridRow: "asc" }, { gridCol: "asc" }],
-    }),
-    prisma.reservation.findMany({
-      where: {
-        status: { in: [...ACTIVE_STATUSES] },
-        startAt: { lt: windowEnd },
-        endAt: { gt: windowStart },
-      },
-      select: { tableId: true, startAt: true, endAt: true, status: true },
-    }),
+  const [tablesRes, activeRes] = await Promise.all([
+    db
+      .prepare(
+        "SELECT * FROM DiningTable WHERE isActive = 1 ORDER BY zone ASC, gridRow ASC, gridCol ASC"
+      )
+      .all<Record<string, unknown>>(),
+    db
+      .prepare(
+        `SELECT tableId, startAt, endAt, status FROM Reservation
+         WHERE status IN ('PENDING', 'CONFIRMED', 'SEATED')
+           AND startAt < ? AND endAt > ?`
+      )
+      .bind(windowEnd.toISOString(), windowStart.toISOString())
+      .all<{ tableId: number; startAt: string; endAt: string; status: string }>(),
   ]);
 
-  const byTable = new Map<number, typeof activeReservations>();
-  for (const r of activeReservations) {
-    const list = byTable.get(r.tableId) ?? [];
-    list.push(r);
-    byTable.set(r.tableId, list);
+  const byTable = new Map<number, { tableId: number; startAt: Date; endAt: Date; status: string }[]>();
+  for (const r of activeRes.results ?? []) {
+    const tid = Number(r.tableId);
+    const list = byTable.get(tid) ?? [];
+    list.push({
+      tableId: tid,
+      startAt: new Date(asIso(r.startAt)),
+      endAt: new Date(asIso(r.endAt)),
+      status: String(r.status),
+    });
+    byTable.set(tid, list);
   }
 
-  const floorTables: PublicFloorTable[] = tables.map((t) => {
+  const floorTables: PublicFloorTable[] = (tablesRes.results ?? []).map((t) => {
+    const tid = Number(t.id);
     const derived = deriveTableLiveStatus(
-      t.manualStatus,
-      byTable.get(t.id) ?? [],
+      String(t.manualStatus ?? "OPEN"),
+      byTable.get(tid) ?? [],
       windowStart,
       windowEnd
     );
     return {
-      id: t.id,
-      code: t.code,
-      label: t.label,
-      zone: t.zone,
-      capacity: t.capacity,
-      gridRow: t.gridRow,
-      gridCol: t.gridCol,
+      id: tid,
+      code: String(t.code),
+      label: String(t.label),
+      zone: String(t.zone),
+      capacity: Number(t.capacity),
+      gridRow: Number(t.gridRow ?? 1),
+      gridCol: Number(t.gridCol ?? 1),
       liveStatus: derived.status,
     };
   });

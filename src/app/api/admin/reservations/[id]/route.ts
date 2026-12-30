@@ -1,5 +1,6 @@
+import crypto from "node:crypto";
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { getD1 } from "@/lib/d1";
 import { getAdminSession, isSameOrigin } from "@/lib/auth";
 import { adminReservationPatchSchema } from "@/lib/validators";
 
@@ -7,55 +8,47 @@ export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  if (!isSameOrigin(request)) {
-    return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
-  }
+  if (!isSameOrigin(request)) return NextResponse.json({ error: "Invalid origin." }, { status: 403 });
   const session = await getAdminSession();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { id } = await params;
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid payload." }, { status: 400 });
-  }
-
+  const body: unknown = await request.json().catch(() => null);
   const parsed = adminReservationPatchSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Invalid input." }, { status: 400 });
   }
 
-  const existing = await prisma.reservation.findUnique({ where: { id } });
-  if (!existing) {
-    return NextResponse.json({ error: "Reservation not found." }, { status: 404 });
-  }
+  const db = await getD1();
+  const existing = await db
+    .prepare("SELECT id, status, tableId FROM Reservation WHERE id = ? LIMIT 1")
+    .bind(id)
+    .first<{ id: string; status: string; tableId: number }>();
+
+  if (!existing) return NextResponse.json({ error: "Reservation not found." }, { status: 404 });
 
   const nextStatus = parsed.data.status ?? existing.status;
   const nextTableId = parsed.data.tableId ?? existing.tableId;
+  const nowIso = new Date().toISOString();
 
-  const updated = await prisma.$transaction(async (tx) => {
-    const row = await tx.reservation.update({
-      where: { id },
-      data: {
-        status: nextStatus,
-        tableId: nextTableId,
-      },
-      include: { table: true },
-    });
-    await tx.bookingEvent.create({
-      data: {
-        reservationId: id,
-        actor: session.email,
-        fromStatus: existing.status,
-        toStatus: nextStatus,
-        note: parsed.data.note ?? (nextTableId !== existing.tableId ? `Moved to table ${row.table.code}` : ""),
-      },
-    });
-    return row;
-  });
+  await db.batch([
+    db
+      .prepare("UPDATE Reservation SET status = ?, tableId = ?, updatedAt = ? WHERE id = ?")
+      .bind(nextStatus, nextTableId, nowIso, id),
+    db
+      .prepare(
+        "INSERT INTO BookingEvent (id, reservationId, actor, fromStatus, toStatus, note, createdAt) VALUES (?, ?, ?, ?, ?, ?, ?)"
+      )
+      .bind(
+        crypto.randomUUID(),
+        id,
+        session.email,
+        existing.status,
+        nextStatus,
+        parsed.data.note ?? "",
+        nowIso
+      ),
+  ]);
 
-  return NextResponse.json({ reservation: updated });
+  return NextResponse.json({ ok: true, id, status: nextStatus, tableId: nextTableId });
 }

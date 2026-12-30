@@ -1,5 +1,6 @@
+import crypto from "node:crypto";
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { getD1 } from "@/lib/d1";
 import { hashToken, safeEqualHex } from "@/lib/crypto";
 
 export async function PATCH(
@@ -13,9 +14,12 @@ export async function PATCH(
     return NextResponse.json({ error: "Missing booking access token." }, { status: 401 });
   }
 
-  const row = await prisma.reservation.findUnique({
-    where: { refCode: ref.toUpperCase() },
-  });
+  const db = await getD1();
+  const row = await db
+    .prepare("SELECT id, refCode, status, manageTokenHash FROM Reservation WHERE refCode = ? LIMIT 1")
+    .bind(ref.toUpperCase())
+    .first<{ id: string; refCode: string; status: string; manageTokenHash: string }>();
+
   if (!row || !safeEqualHex(hashToken(rawToken), row.manageTokenHash)) {
     return NextResponse.json({ error: "Booking not found or invalid link." }, { status: 404 });
   }
@@ -26,22 +30,15 @@ export async function PATCH(
     );
   }
 
-  const updated = await prisma.$transaction(async (tx) => {
-    const res = await tx.reservation.update({
-      where: { id: row.id },
-      data: { status: "CANCELLED" },
-    });
-    await tx.bookingEvent.create({
-      data: {
-        reservationId: row.id,
-        actor: "GUEST",
-        fromStatus: row.status,
-        toStatus: "CANCELLED",
-        note: "Guest cancelled via private status link; table released immediately.",
-      },
-    });
-    return res;
-  });
+  const nowIso = new Date().toISOString();
+  await db.batch([
+    db.prepare("UPDATE Reservation SET status = 'CANCELLED', updatedAt = ? WHERE id = ?").bind(nowIso, row.id),
+    db
+      .prepare(
+        "INSERT INTO BookingEvent (id, reservationId, actor, fromStatus, toStatus, note, createdAt) VALUES (?, ?, 'GUEST', ?, 'CANCELLED', 'Guest cancelled via private status link.', ?)"
+      )
+      .bind(crypto.randomUUID(), row.id, row.status, nowIso),
+  ]);
 
-  return NextResponse.json({ refCode: updated.refCode, status: updated.status });
+  return NextResponse.json({ refCode: row.refCode, status: "CANCELLED" });
 }

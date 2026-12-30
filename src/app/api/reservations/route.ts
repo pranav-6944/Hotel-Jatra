@@ -1,9 +1,7 @@
+import crypto from "node:crypto";
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
-import {
-  ACTIVE_STATUSES,
-  validateBookingWindow,
-} from "@/lib/booking-rules";
+import { getD1 } from "@/lib/d1";
+import { validateBookingWindow } from "@/lib/booking-rules";
 import { generateManageToken, generateRefCode, hashToken } from "@/lib/crypto";
 import { checkRateLimit, clientIp } from "@/lib/rate-limit";
 import { getPublicSettings, releaseExpiredReservations } from "@/lib/reservations-service";
@@ -28,13 +26,13 @@ export async function POST(request: Request) {
 
   const parsed = createReservationSchema.safeParse(body);
   if (!parsed.success) {
-    const firstErr = parsed.error.issues[0]?.message ?? "Please check your booking details.";
-    return NextResponse.json({ error: firstErr, issues: parsed.error.issues }, { status: 400 });
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message ?? "Please check your booking details." },
+      { status: 400 }
+    );
   }
 
   const input = parsed.data;
-
-  // Per-phone burst rate limit (anti-spam without login)
   if (!checkRateLimit(`reserve-phone:${input.guestPhone}`, 4, 15 * 60_000)) {
     return NextResponse.json(
       { error: "Too many attempts for this mobile number. Please wait or call Hotel Jatra." },
@@ -57,149 +55,161 @@ export async function POST(request: Request) {
   }
   const { endAt } = windowCheck;
 
-  const rawToken = generateManageToken();
-  const manageTokenHash = hashToken(rawToken);
-  const refCode = generateRefCode();
+  const db = await getD1();
+  const table = await db
+    .prepare("SELECT id, code, label, zone, capacity, isActive, manualStatus FROM DiningTable WHERE id = ?")
+    .bind(input.tableId)
+    .first<{
+      id: number;
+      code: string;
+      label: string;
+      zone: string;
+      capacity: number;
+      isActive: number;
+      manualStatus: string;
+    }>();
 
-  try {
-    const created = await prisma.$transaction(async (tx) => {
-      const table = await tx.diningTable.findUnique({ where: { id: input.tableId } });
-      if (!table || !table.isActive) {
-        throw new Error("TABLE_NOT_FOUND");
-      }
-      if (table.manualStatus === "HOLD" || table.manualStatus === "CLEANING") {
-        throw new Error("TABLE_HOLD");
-      }
-      if (input.partySize > table.capacity) {
-        throw new Error(`CAPACITY:${table.capacity}`);
-      }
+  if (!table || Number(table.isActive) !== 1) {
+    return NextResponse.json({ error: "Selected table is unavailable." }, { status: 404 });
+  }
+  if (table.manualStatus === "HOLD" || table.manualStatus === "CLEANING") {
+    return NextResponse.json(
+      { error: "This table is temporarily held or being cleaned." },
+      { status: 409 }
+    );
+  }
+  if (input.partySize > Number(table.capacity)) {
+    return NextResponse.json(
+      { error: `This table seats up to ${table.capacity} guests. Please pick a larger family table.` },
+      { status: 400 }
+    );
+  }
 
-      // 24-hour fairness limit: max 1 active booking per phone number within rolling 24h
-      const existingPhone = await tx.reservation.findFirst({
-        where: {
-          guestPhone: input.guestPhone,
-          status: { in: [...ACTIVE_STATUSES] },
-          startAt: {
-            gte: new Date(now.getTime() - 24 * 60 * 60_000),
-            lte: new Date(now.getTime() + settings.maxAdvanceHours * 60 * 60_000),
-          },
-        },
-        select: { refCode: true, startAt: true },
-      });
-      if (existingPhone) {
-        throw new Error(`PHONE_LIMIT:${existingPhone.refCode}`);
-      }
+  const lower24 = new Date(now.getTime() - 24 * 60 * 60_000).toISOString();
+  const upper24 = new Date(now.getTime() + settings.maxAdvanceHours * 60 * 60_000).toISOString();
 
-      // Atomic overlap check for selected table
-      const conflict = await tx.reservation.findFirst({
-        where: {
-          tableId: table.id,
-          status: { in: [...ACTIVE_STATUSES] },
-          startAt: { lt: endAt },
-          endAt: { gt: startAt },
-        },
-        select: { id: true },
-      });
-      if (conflict) {
-        throw new Error("TABLE_BUSY");
-      }
+  const existingPhone = await db
+    .prepare(
+      `SELECT refCode FROM Reservation
+       WHERE guestPhone = ?
+         AND status IN ('PENDING', 'CONFIRMED', 'SEATED')
+         AND startAt >= ? AND startAt <= ?
+       LIMIT 1`
+    )
+    .bind(input.guestPhone, lower24, upper24)
+    .first<{ refCode: string }>();
 
-      const reservation = await tx.reservation.create({
-        data: {
-          refCode,
-          tableId: table.id,
-          guestName: input.guestName,
-          guestPhone: input.guestPhone,
-          partySize: input.partySize,
-          startAt,
-          endAt,
-          status: "PENDING",
-          manageTokenHash,
-          kidsMildOption: input.kidsMildOption,
-          celebrationSetup: input.celebrationSetup,
-          notes: input.notes,
-          events: {
-            create: {
-              actor: "GUEST",
-              fromStatus: "NONE",
-              toStatus: "PENDING",
-              note: `Guest booked table ${table.code} without login.`,
-            },
-          },
-        },
-        include: { table: true },
-      });
-      return reservation;
-    });
-
-    const message = formatReservationMessage({
-      restaurantName: settings.name,
-      refCode: created.refCode,
-      tableCode: created.table.code,
-      zone: created.table.zone,
-      guestName: created.guestName,
-      guestPhone: created.guestPhone,
-      partySize: created.partySize,
-      startAtIso: created.startAt.toISOString(),
-      kidsMildOption: created.kidsMildOption,
-      celebrationSetup: created.celebrationSetup,
-      notes: created.notes,
-    });
-
+  if (existingPhone) {
     return NextResponse.json(
       {
-        refCode: created.refCode,
-        manageToken: rawToken,
-        managePath: `/booking/${created.refCode}?t=${encodeURIComponent(rawToken)}`,
-        whatsappUrl: buildWhatsAppUrl(settings.whatsappNumber, message),
-        reservation: {
-          refCode: created.refCode,
-          status: created.status,
-          guestName: created.guestName,
-          partySize: created.partySize,
-          startAt: created.startAt.toISOString(),
-          endAt: created.endAt.toISOString(),
-          table: {
-            code: created.table.code,
-            label: created.table.label,
-            zone: created.table.zone,
-            capacity: created.table.capacity,
-          },
+        error: `You already have an active booking (${existingPhone.refCode}) within the 24-hour window. Cancel it first or call Hotel Jatra.`,
+      },
+      { status: 409 }
+    );
+  }
+
+  const id = crypto.randomUUID();
+  const refCode = generateRefCode();
+  const rawToken = generateManageToken();
+  const manageTokenHash = hashToken(rawToken);
+  const startIso = startAt.toISOString();
+  const endIso = endAt.toISOString();
+  const nowIso = now.toISOString();
+
+  // Single atomic conditional INSERT in SQLite/D1 prevents concurrent double-booking & phone hoarding
+  const insertResult = await db
+    .prepare(
+      `INSERT INTO Reservation (
+        id, refCode, tableId, guestName, guestPhone, partySize, startAt, endAt,
+        status, manageTokenHash, kidsMildOption, celebrationSetup, notes, createdAt, updatedAt
+      )
+      SELECT ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', ?, ?, ?, ?, ?, ?
+      WHERE NOT EXISTS (
+        SELECT 1 FROM Reservation
+        WHERE tableId = ?
+          AND status IN ('PENDING', 'CONFIRMED', 'SEATED')
+          AND startAt < ? AND endAt > ?
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM Reservation
+        WHERE guestPhone = ?
+          AND status IN ('PENDING', 'CONFIRMED', 'SEATED')
+          AND startAt >= ? AND startAt <= ?
+      )`
+    )
+    .bind(
+      id,
+      refCode,
+      table.id,
+      input.guestName,
+      input.guestPhone,
+      input.partySize,
+      startIso,
+      endIso,
+      manageTokenHash,
+      input.kidsMildOption ? 1 : 0,
+      input.celebrationSetup ? 1 : 0,
+      input.notes,
+      nowIso,
+      nowIso,
+      table.id,
+      endIso,
+      startIso,
+      input.guestPhone,
+      lower24,
+      upper24
+    )
+    .run();
+
+  if (!insertResult.meta?.changes) {
+    return NextResponse.json(
+      { error: "Someone just booked this table (or your phone already has an active 24h booking). Please refresh." },
+      { status: 409 }
+    );
+  }
+
+  await db
+    .prepare(
+      "INSERT INTO BookingEvent (id, reservationId, actor, fromStatus, toStatus, note, createdAt) VALUES (?, ?, 'GUEST', 'NONE', 'PENDING', ?, ?)"
+    )
+    .bind(crypto.randomUUID(), id, `Guest booked table ${table.code} without login.`, nowIso)
+    .run();
+
+  const message = formatReservationMessage({
+    restaurantName: settings.name,
+    refCode,
+    tableCode: table.code,
+    zone: table.zone,
+    guestName: input.guestName,
+    guestPhone: input.guestPhone,
+    partySize: input.partySize,
+    startAtIso: startIso,
+    kidsMildOption: input.kidsMildOption,
+    celebrationSetup: input.celebrationSetup,
+    notes: input.notes,
+  });
+
+  return NextResponse.json(
+    {
+      refCode,
+      manageToken: rawToken,
+      managePath: `/booking/${refCode}?t=${encodeURIComponent(rawToken)}`,
+      whatsappUrl: buildWhatsAppUrl(settings.whatsappNumber, message),
+      reservation: {
+        refCode,
+        status: "PENDING",
+        guestName: input.guestName,
+        partySize: input.partySize,
+        startAt: startIso,
+        endAt: endIso,
+        table: {
+          code: table.code,
+          label: table.label,
+          zone: table.zone,
+          capacity: Number(table.capacity),
         },
       },
-      { status: 201 }
-    );
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : "";
-    if (msg === "TABLE_NOT_FOUND") {
-      return NextResponse.json({ error: "Selected table is unavailable." }, { status: 404 });
-    }
-    if (msg === "TABLE_HOLD") {
-      return NextResponse.json({ error: "This table is temporarily held or being cleaned." }, { status: 409 });
-    }
-    if (msg === "TABLE_BUSY") {
-      return NextResponse.json(
-        { error: "Someone just booked this table for that slot! Please tap another green empty table." },
-        { status: 409 }
-      );
-    }
-    if (msg.startsWith("CAPACITY:")) {
-      const cap = msg.split(":")[1];
-      return NextResponse.json(
-        { error: `This table seats up to ${cap} guests. Please pick a larger family table.` },
-        { status: 400 }
-      );
-    }
-    if (msg.startsWith("PHONE_LIMIT:")) {
-      const existingRef = msg.split(":")[1];
-      return NextResponse.json(
-        {
-          error: `You already have an active booking (${existingRef}) within the 24-hour window. Cancel it first or call Hotel Jatra to modify.`,
-        },
-        { status: 409 }
-      );
-    }
-    console.error("POST /api/reservations failed:", err);
-    return NextResponse.json({ error: "Could not complete booking. Please try again." }, { status: 500 });
-  }
+    },
+    { status: 201 }
+  );
 }

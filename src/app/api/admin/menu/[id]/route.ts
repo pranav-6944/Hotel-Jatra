@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { getD1 } from "@/lib/d1";
 import { getAdminSession, isSameOrigin } from "@/lib/auth";
 import { adminMenuPatchSchema } from "@/lib/validators";
 
@@ -23,12 +23,25 @@ export async function PATCH(
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Invalid update." }, { status: 400 });
   }
 
-  const item = await prisma.menuItem.update({
-    where: { id: itemId },
-    data: parsed.data,
-    include: { category: true },
-  });
-  return NextResponse.json({ item });
+  const fields: string[] = [];
+  const vals: unknown[] = [];
+  const d = parsed.data;
+  if (d.categoryId !== undefined) { fields.push("categoryId = ?"); vals.push(d.categoryId); }
+  if (d.name !== undefined) { fields.push("name = ?"); vals.push(d.name); }
+  if (d.marathiName !== undefined) { fields.push("marathiName = ?"); vals.push(d.marathiName); }
+  if (d.description !== undefined) { fields.push("description = ?"); vals.push(d.description); }
+  if (d.priceInr !== undefined) { fields.push("priceInr = ?"); vals.push(d.priceInr); }
+  if (d.dietType !== undefined) { fields.push("dietType = ?"); vals.push(d.dietType); }
+  if (d.spiceLevel !== undefined) { fields.push("spiceLevel = ?"); vals.push(d.spiceLevel); }
+  if (d.isSignature !== undefined) { fields.push("isSignature = ?"); vals.push(d.isSignature ? 1 : 0); }
+  if (d.isAvailable !== undefined) { fields.push("isAvailable = ?"); vals.push(d.isAvailable ? 1 : 0); }
+  fields.push("updatedAt = ?");
+  vals.push(new Date().toISOString());
+  vals.push(itemId);
+
+  const db = await getD1();
+  await db.prepare(`UPDATE MenuItem SET ${fields.join(", ")} WHERE id = ?`).bind(...vals).run();
+  return NextResponse.json({ ok: true, id: itemId });
 }
 
 export async function DELETE(
@@ -45,6 +58,7 @@ export async function DELETE(
     return NextResponse.json({ error: "Invalid dish ID." }, { status: 400 });
   }
 
-  await prisma.menuItem.delete({ where: { id: itemId } });
+  const db = await getD1();
+  await db.prepare("DELETE FROM MenuItem WHERE id = ?").bind(itemId).run();
   return NextResponse.json({ ok: true });
 }
