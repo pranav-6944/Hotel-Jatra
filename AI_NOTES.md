@@ -3,7 +3,7 @@
 ## Architecture & Live Deployment
 - **Root:** `C:\Users\prana_b2roblq\Downloads\Main Projects\Hotel-Jatra-App`
 - **GitHub Repo:** `https://github.com/pranav-6944/Hotel-Jatra` (`main`)
-- **Live Cloudflare Worker URL:** `https://hotel-jatra.pranavlamkhade21.workers.dev` (Version `5a07f775-2343-4c53-b517-f6dbf421a8c1`, 1176.71 KiB gzipped, 101ms startup)
+- **Live Cloudflare Worker URL:** `https://hotel-jatra.pranavlamkhade21.workers.dev` (Version `8db20f76-deba-43da-a2f0-03bb19e68d61`, 1175.43 KiB gzipped, 110ms startup)
 - **Cloudflare D1 Database:** `hotel-jatra-db` (`b9071bdd-b049-4368-b7af-c9ab507d20e4`, binding `DB`) — seeded with 6 categories, 21 dishes, 13 dining tables, 1 settings row, and 1 owner account.
 - **Previous static backup:** `C:\Users\prana_b2roblq\Downloads\Main Projects\Hotel-Jatra` (~1.09 MB, untouched).
 - **Stack:** Next.js 15 App Router, React 19, TypeScript (`strict: true`), Tailwind CSS v4, Framer Motion 12, Lucide icons, Zod, `@opennextjs/cloudflare` 1.21.2, native Cloudflare D1 SQL (`src/lib/d1.ts`, zero Prisma WASM in Worker bundle). `prisma/schema.prisma` + `migrations/0001_init.sql` kept as schema source of truth.
@@ -65,6 +65,11 @@
   - Built dynamically from live D1 `categories` + `items` (with colophon spacer when needed to keep physical sheets evenly paired), Cover logo + TOC category chips, Marathi titles, `fssai-mark` dots, spice labels, tabular `₹` prices, shared `Add +` / `− qty +` stepper wired straight to the sticky Checkout bar, and Back Cover contact/WhatsApp/Book Table actions.
   - Accessible controls: `Previous` / `Next Page` buttons, category quick-jump pills (active indicator synced for both desktop spread & mobile page), horizontal touch/pointer swipe, `ArrowLeft`/`ArrowRight` keyboard nav, `aria-live="polite"` status, and reduced-motion fade fallback.
 - Updated `src/components/MenuCatalogClient.tsx` with `layoutId="menuViewPill"` toggle (`Menu Book` default vs `Card Grid & Search`), smart `Print Menu` switch to `grid` before printing, `src/app/menu/page.tsx` `?view=grid|book` query param support, and homepage link to `/menu?view=book`.
+
+## Landing Page Testimonials & Nighoj Pit-Stop Guide (Pass 9)
+- Added 2 new compact sections directly to `src/app/page.tsx` (zero extra client JS/deps):
+  1. **Guest Testimonials** (`Loved by Families & Highway Travelers`): swipeable horizontal snap cards on mobile / 3-column grid on desktop with bilingual English + Marathi sample highlights clearly labeled as replaceable placeholder quotes (no Google Maps review submission widget re-added).
+  2. **Nighoj Pit-Stop Guide** (`Around Nighoj? Make Hotel Jatra Your Meal Stop`): 2-col mobile / 4-col desktop grid highlighting Ranjankhalge (Potholes), Malganga Devi Temple, Birthdays & Group Tables, and late-night SH 51 dining, with a Google Maps Directions link (zero fabricated distance/time claims).
 
 ## Key Files
 - `wrangler.jsonc` & `open-next.config.ts` — Cloudflare Workers + D1 + static assets + observability/traces enabled.

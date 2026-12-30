@@ -1,5 +1,18 @@
 import Link from "next/link";
-import { ArrowRight, CalendarCheck, Flame, MapPin, Truck, Users } from "lucide-react";
+import {
+  ArrowRight,
+  CalendarCheck,
+  Clock,
+  Compass,
+  Flame,
+  Landmark,
+  MapPin,
+  PartyPopper,
+  Quote,
+  Star,
+  Truck,
+  Users,
+} from "lucide-react";
 import { getLiveFloorStatus, getMenuCatalog, getPublicSettings } from "@/lib/reservations-service";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { GALLERY_PHOTOS } from "@/lib/gallery-data";
@@ -28,6 +41,60 @@ export default async function HomePage() {
       return map;
     }, new Map<string, { total: number; empty: number }>())
   );
+
+  const testimonials = [
+    {
+      quote:
+        "Hot bajri bhakri and authentic kala masala Mutton Thali right after visiting Ranjankhalge. Clean family seating and zero rush.",
+      marathi: "रांजणखळगे पाहून परतताना गरमागरम भाकरी आणि झणझणीत काळा मसाला मटण थाळीची अप्रतिम चव मिळाली.",
+      guest: "Weekend Family Guest",
+      trip: "Pune → Nighoj Trip",
+      rating: 5,
+    },
+    {
+      quote:
+        "Checking empty tables live without making an account saved our whole group time on Sunday night. Quick service till late evening.",
+      marathi: "लॉगिन न करता लाईव्ह रिकामे टेबल पाहून बुक करता आलं, त्यामुळे कुटुंबासोबत वेळ वाचला.",
+      guest: "Group Diner",
+      trip: "Family Celebration",
+      rating: 5,
+    },
+    {
+      quote:
+        "Easy parking on Parner Road, mild pure-veg dishes for elders and kids, and chilled Solkadhi that everyone at the table loved.",
+      marathi: "पारनेर रोडवर सहज पार्किंग, लहान मुलांसाठी व वडीलधाऱ्यांसाठी मस्त शुद्ध शाकाहारी पर्याय आणि थंडगार सोलकढी!",
+      guest: "Regular Visitor",
+      trip: "Ahilyanagar → Parner Route",
+      rating: 5,
+    },
+  ];
+
+  const nighojStops = [
+    {
+      icon: Compass,
+      title: "Ranjankhalge (Potholes)",
+      marathi: "निघोज रांजणखळगे",
+      desc: "Popular weekend stop for travelers heading to or returning from Nighoj's natural rock potholes.",
+    },
+    {
+      icon: Landmark,
+      title: "Malganga Devi Temple",
+      marathi: "मळगंगा देवी मंदिर",
+      desc: "Comfortable family dining stop after temple darshan, with both pure-veg and spicy Maharashtrian thalis.",
+    },
+    {
+      icon: PartyPopper,
+      title: "Birthdays & Group Tables",
+      marathi: "फॅमिली आणि वाढदिवस सेलिब्रेशन",
+      desc: "Spacious AC, Main Hall, and Garden tables ready for family get-togethers and WhatsApp pre-bookings.",
+    },
+    {
+      icon: Clock,
+      title: "Open Late Till Midnight",
+      marathi: "रात्री उशिरापर्यंत सुरू",
+      desc: "Convenient Parner Road (MH SH 51) stop near Molika Devi College with easy parking for highway travelers.",
+    },
+  ];
 
   const faqs = [
     {
@@ -231,6 +298,64 @@ export default async function HomePage() {
           </div>
         </section>
 
+        {/* Guest Testimonials — compact swipe strip on mobile, 3-col grid on desktop */}
+        <section className="border-b border-border-warm bg-[#f9f1e4] py-14 sm:py-20" aria-labelledby="testimonials-heading">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <Reveal>
+              <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-crimson">
+                    Guest Voices · {settings.rating}★ ({settings.reviewCount})
+                  </p>
+                  <h2
+                    id="testimonials-heading"
+                    className="mt-1 font-display text-3xl font-bold text-ink sm:text-4xl"
+                  >
+                    Loved by Families &amp; Highway Travelers
+                  </h2>
+                </div>
+                <p className="text-xs text-ink-muted">
+                  Sample highlights — owner can replace with verified guest quotes anytime.
+                </p>
+              </div>
+
+              <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 md:grid md:grid-cols-3 md:gap-5 md:overflow-visible md:pb-0">
+                {testimonials.map((t) => (
+                  <article
+                    key={t.guest}
+                    className="flex w-[84%] shrink-0 snap-start flex-col justify-between gap-4 rounded-3xl border border-border-warm bg-card p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-brass hover:shadow-md md:w-auto"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="inline-flex items-center gap-0.5 text-brass" aria-label={`${t.rating} out of 5 stars`}>
+                          {Array.from({ length: t.rating }).map((_, idx) => (
+                            <Star
+                              key={idx}
+                              className="h-4 w-4 fill-brass text-brass"
+                              aria-hidden="true"
+                            />
+                          ))}
+                        </div>
+                        <Quote className="h-5 w-5 text-brass/45" aria-hidden="true" />
+                      </div>
+                      <p className="mt-3 text-sm leading-relaxed text-ink">
+                        &ldquo;{t.quote}&rdquo;
+                      </p>
+                      <p className="mt-2 font-marathi text-xs leading-relaxed text-crimson/90">
+                        {t.marathi}
+                      </p>
+                    </div>
+                    <div className="border-t border-dashed border-border-warm pt-3">
+                      <div className="text-sm font-bold text-ink">{t.guest}</div>
+                      <div className="text-xs font-medium text-ink-muted">{t.trip}</div>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </Reveal>
+          </div>
+        </section>
+
         {/* Auto-Scroll Gallery Carousel directly above FAQ */}
         <GalleryCarousel
           photos={GALLERY_PHOTOS.filter((p) => p.featuredInCarousel)}
@@ -258,6 +383,60 @@ export default async function HomePage() {
                 </details>
               ))}
             </div>
+          </div>
+        </section>
+
+        {/* Nighoj Landmarks & Highway Pit-Stop Guide */}
+        <section className="py-14 sm:py-20" aria-labelledby="nighoj-guide-heading">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <Reveal>
+              <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-crimson">
+                    Nighoj Pit-Stop Guide
+                  </p>
+                  <h2
+                    id="nighoj-guide-heading"
+                    className="mt-1 font-display text-3xl font-bold text-ink sm:text-4xl"
+                  >
+                    Around Nighoj? Make Hotel Jatra Your Meal Stop
+                  </h2>
+                </div>
+                <a
+                  href={settings.googleMapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-border-warm bg-card px-4 text-xs font-bold text-ink transition hover:border-crimson hover:text-crimson sm:text-sm"
+                >
+                  <MapPin className="h-4 w-4 text-crimson" aria-hidden="true" />
+                  Get Map Directions
+                </a>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
+                {nighojStops.map((stop) => (
+                  <div
+                    key={stop.title}
+                    className="flex flex-col gap-2 rounded-2xl border border-border-warm bg-card p-3.5 shadow-sm transition hover:-translate-y-0.5 hover:border-brass sm:p-5"
+                  >
+                    <div className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-brass-soft text-crimson">
+                      <stop.icon className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
+                    </div>
+                    <div>
+                      <h3 className="font-display text-sm font-bold leading-snug text-ink sm:text-base">
+                        {stop.title}
+                      </h3>
+                      <p className="font-marathi text-[11px] font-semibold text-crimson">
+                        {stop.marathi}
+                      </p>
+                      <p className="mt-1 text-[11px] leading-snug text-ink-muted sm:text-xs sm:leading-relaxed">
+                        {stop.desc}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </Reveal>
           </div>
         </section>
 
