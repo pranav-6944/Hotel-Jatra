@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Lock } from "lucide-react";
 
@@ -91,6 +92,13 @@ export function AdminLoginClient() {
           {loading ? "Signing in..." : "Sign In to Dashboard"}
         </button>
       </form>
+
+      <p className="mt-5 text-center text-sm text-ink-muted">
+        New Hotel Jatra staff member?{" "}
+        <Link href="/admin/register" className="font-bold text-crimson hover:underline">
+          Create Staff Account
+        </Link>
+      </p>
     </div>
   );
 }

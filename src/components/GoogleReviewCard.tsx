@@ -41,12 +41,12 @@ export function GoogleReviewCard({ settings }: { settings: PublicSiteSettings })
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-12">
-      <div className="grid gap-4 sm:grid-cols-3 lg:col-span-7">
+    <div className="grid gap-5 lg:grid-cols-12">
+      <div className="flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory sm:grid sm:grid-cols-3 sm:overflow-visible sm:pb-0 lg:col-span-7">
         {HIGHLIGHTS.map((h) => (
           <div
             key={h.title}
-            className="flex flex-col justify-between rounded-2xl border border-border-warm bg-card p-5 shadow-sm transition hover:-translate-y-1 hover:border-brass"
+            className="min-w-[78%] snap-start flex flex-col justify-between rounded-2xl border border-border-warm bg-card p-4 shadow-sm transition hover:-translate-y-1 hover:border-brass sm:min-w-0 sm:p-5"
           >
             <div>
               <div className="flex gap-0.5 text-brass">

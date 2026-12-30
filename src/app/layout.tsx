@@ -21,10 +21,53 @@ const devanagari = Noto_Sans_Devanagari({
   variable: "--font-devanagari",
 });
 
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL ?? "https://hotel-jatra.pranavlamkhade21.workers.dev";
+
 export const metadata: Metadata = {
-  title: "Hotel Jatra · हॉटेल जत्रा | Family Restaurant, Nighoj, Parner",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "Hotel Jatra (हॉटेल जत्रा), Nighoj | Best Family Restaurant in Parner, Ahilyanagar",
+    template: "%s | Hotel Jatra, Nighoj",
+  },
   description:
-    "Authentic Maharashtrian thalis, live no-login family table booking, full menu card, home delivery via WhatsApp, and Google Maps directions — Nighoj, Parner, Ahilyanagar.",
+    "Hotel Jatra (हॉटेल जत्रा) near Molika Devi College, Parner Road (MH SH 51), Nighoj, Ahilyanagar — authentic Mutton & Chicken Thalis, pure-veg family dining, zero-login live table booking, WhatsApp home delivery & open till midnight.",
+  keywords: [
+    "Hotel Jatra",
+    "Hotel Jatra Nighoj",
+    "हॉटेल जत्रा निघोज",
+    "best hotel in Nighoj",
+    "top hotels in Nighoj",
+    "family restaurant Nighoj",
+    "restaurant near Nighoj Potholes",
+    "Ranjankhalge restaurant",
+    "Parner Ahilyanagar hotel",
+    "Maharashtrian mutton thali Nighoj",
+    "chicken thali Parner",
+    "home delivery Nighoj",
+  ],
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    locale: "en_IN",
+    url: SITE_URL,
+    siteName: "Hotel Jatra, Nighoj",
+    title: "Hotel Jatra (हॉटेल जत्रा) — Family Restaurant & Thali House, Nighoj",
+    description:
+      "Authentic Maharashtrian thalis, live zero-login table booking, WhatsApp home delivery & directions near Molika Devi College, Nighoj, Parner, Ahilyanagar.",
+    images: [{ url: "/images/hero-feast.jpg", width: 1400, height: 933, alt: "Hotel Jatra Maharashtrian feast" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Hotel Jatra, Nighoj — Family Dining & Live Table Booking",
+    description:
+      "Book a family table live without login, browse full menu & order home delivery on WhatsApp — Parner Road (SH 51), Nighoj.",
+    images: ["/images/hero-feast.jpg"],
+  },
+  other: {
+    "geo.region": "IN-MH",
+    "geo.placename": "Nighoj, Parner, Ahilyanagar",
+  },
 };
 
 export default function RootLayout({

@@ -124,7 +124,10 @@ export async function releaseExpiredReservations(gracePeriodMin: number): Promis
   const expired = (candidates.results ?? []).filter((r) =>
     isReservationExpired({ status: r.status, startAt: new Date(asIso(r.startAt)) }, now, gracePeriodMin)
   );
-  if (expired.length === 0) return 0;
+  if (expired.length === 0) {
+    await cleanupOldReservations(7);
+    return 0;
+  }
 
   const nowIso = now.toISOString();
   const stmts = expired.flatMap((r) => [
@@ -144,7 +147,23 @@ export async function releaseExpiredReservations(gracePeriodMin: number): Promis
       ),
   ]);
   await db.batch(stmts);
+  await cleanupOldReservations(7);
   return expired.length;
+}
+
+/** Deletes finished (COMPLETED, CANCELLED, NO_SHOW) bookings older than retentionDays to keep D1 lean. */
+export async function cleanupOldReservations(retentionDays = 7): Promise<number> {
+  const db = await getD1();
+  const cutoffIso = new Date(Date.now() - retentionDays * 24 * 60 * 60_000).toISOString();
+  const res = await db
+    .prepare(
+      `DELETE FROM Reservation
+       WHERE status IN ('COMPLETED', 'CANCELLED', 'NO_SHOW')
+         AND updatedAt < ?`
+    )
+    .bind(cutoffIso)
+    .run();
+  return Number(res.meta?.changes ?? 0);
 }
 
 export async function getLiveFloorStatus(requestedStart?: Date) {

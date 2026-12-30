@@ -1,12 +1,34 @@
 # Hotel Jatra App — AI Notes
 
-## Architecture & Key Paths
+## Architecture & Live Deployment
 - **Root:** `C:\Users\prana_b2roblq\Downloads\Main Projects\Hotel-Jatra-App`
+- **GitHub Repo:** `https://github.com/pranav-6944/Hotel-Jatra` (`main`, commit `922c413`)
+- **Live Cloudflare Worker URL:** `https://hotel-jatra.pranavlamkhade21.workers.dev` (Version `f4b400ee-3718-4910-b36a-4034fba95a7f`, 1090.17 KiB gzipped, 97ms startup)
+- **Cloudflare D1 Database:** `hotel-jatra-db` (`b9071bdd-b049-4368-b7af-c9ab507d20e4`, binding `DB`) — seeded with 6 categories, 21 dishes, 13 dining tables, 1 settings row, and 1 owner account.
 - **Previous static backup:** `C:\Users\prana_b2roblq\Downloads\Main Projects\Hotel-Jatra` (~1.09 MB, untouched).
-- **Stack:** Next.js 15 App Router, React 19, TypeScript (`strict: true`), Tailwind CSS v4, Framer Motion 12, Lucide icons, Zod, Prisma 6.19 (`sqlite` dev -> `postgresql` prod).
+- **Stack:** Next.js 15 App Router, React 19, TypeScript (`strict: true`), Tailwind CSS v4, Framer Motion 12, Lucide icons, Zod, `@opennextjs/cloudflare` 1.21.2, native Cloudflare D1 SQL (`src/lib/d1.ts`, zero Prisma WASM in Worker bundle). `prisma/schema.prisma` + `migrations/0001_init.sql` kept as schema source of truth.
+
+## Verified Live Checks (2026-12-30)
+- `GET /`, `/menu`, `/book`, `/about`, `/contact`, `/admin/login` -> all HTTP 200
+- `GET /api/menu` -> 6 categories, 21 dishes (live D1)
+- `GET /api/availability` -> 13 tables total, 13 empty, `maxAdvanceHours=24` (live D1)
+- `GET /api/settings` -> `Hotel Jatra`, `+91 88055 67456` (live D1)
+- `GET /api/admin/reservations` (unauthenticated) -> HTTP 401
+- `POST /api/reservations` (+26h advance) -> HTTP 400 (24h guard enforced live)
+- `wrangler secret put SESSION_SECRET` -> uploaded securely
+
+## Legal, SEO/AEO/GEO & Staff Console Upgrades (Pass 2)
+- Added `src/app/sitemap.ts`, `src/app/robots.ts`, full `OpenGraph`/`Twitter`/`geo.*` metadata in `layout.tsx`, and `Restaurant` + `FAQPage` JSON-LD + visible traveler FAQ on `/`.
+- Added detailed legal pages linked in footer: `/terms`, `/privacy`, `/refund`.
+- Added visible `Staff Login` button in header + footer + `/admin/register` (**invite-code guarded** via Cloudflare secret `OWNER_INVITE_CODE`; fails closed until owner sets secret).
+- Added `GET /api/admin/export` (auth-gated, formula-injection-safe UTF-8 BOM Excel CSV) + live booking KPI cards in `/admin`.
+- Added `cleanupOldReservations(7)` inside `reservations-service.ts` to auto-delete finished (`COMPLETED`, `CANCELLED`, `NO_SHOW`) bookings older than 7 days.
+- D1 Free Tier exact limits verified from `developers.cloudflare.com`: 5M rows read/day, 100k rows written/day, 500 MB per DB (5 GB total across 10 DBs).
 
 ## Key Files
-- `prisma/schema.prisma` — `RestaurantSettings`, `MenuCategory`, `MenuItem`, `DiningTable`, `Reservation`, `BookingEvent`, `AdminUser`.
+- `wrangler.jsonc` & `open-next.config.ts` — Cloudflare Workers + D1 + static assets + observability/traces enabled.
+- `migrations/0001_init.sql` — D1/SQLite DDL schema matching `prisma/schema.prisma`.
+- `src/lib/d1.ts` — Typed D1 binding helper (`getD1`, `getCfEnv`, `mapSettings`, `asBool`, `asIso`).
 - `prisma/seed.ts` — Seeds 6 categories, 21 Maharashtrian dishes, 13 dining tables across 4 zones, default owner account.
 - `src/lib/booking-rules.ts` — Pure tested logic: phone normalization, 24h advance limit, half-open slot overlap, 20-min auto-release expiry, live floor table status derivation.
 - `src/lib/reservations-service.ts` — `getPublicSettings`, `releaseExpiredReservations`, `getLiveFloorStatus`.

@@ -51,7 +51,7 @@ export default async function AboutPage() {
           </div>
         </div>
 
-        <div className="mt-16 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-12 grid grid-cols-2 gap-3 sm:mt-16 sm:gap-5 lg:grid-cols-4">
           {[
             { icon: Flame, title: "Village Kala Masala", desc: "Roasted daily for signature Mutton & Chicken Thalis." },
             { icon: HeartHandshake, title: "Family & Kids Friendly", desc: "Pure-veg favorites, paneer curries & mild spice options." },

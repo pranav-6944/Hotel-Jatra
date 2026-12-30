@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  Download,
   LayoutGrid,
   LogOut,
   MessageCircle,
@@ -83,6 +84,8 @@ export function AdminDashboardClient({
   const [newDishPrice, setNewDishPrice] = useState("250");
   const [newDishDiet, setNewDishDiet] = useState<"veg" | "nonveg">("veg");
   const [newDishCat, setNewDishCat] = useState("");
+  const [curPw, setCurPw] = useState("");
+  const [newPw, setNewPw] = useState("");
 
   const flash = (msg: string) => {
     setToast(msg);
@@ -208,6 +211,23 @@ export function AdminDashboardClient({
     else flash("Check settings values (e.g. digits-only WhatsApp number).");
   }
 
+  async function changePassword(e: React.FormEvent) {
+    e.preventDefault();
+    const res = await fetch("/api/admin/auth/password", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ currentPassword: curPw, newPassword: newPw }),
+    });
+    const d = (await res.json()) as { error?: string };
+    if (res.ok) {
+      setCurPw("");
+      setNewPw("");
+      flash("Admin password updated securely!");
+    } else {
+      flash(d.error ?? "Password update failed.");
+    }
+  }
+
   async function logout() {
     await fetch("/api/admin/auth/logout", { method: "POST" });
     router.push("/admin/login");
@@ -225,6 +245,13 @@ export function AdminDashboardClient({
             <h1 className="font-display text-2xl font-bold text-white">Welcome, {staffName}</h1>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
+            <a
+              href="/api/admin/export"
+              className="inline-flex items-center gap-1.5 rounded-full bg-brass-light px-4 py-2 text-xs font-bold text-espresso hover:bg-[#f2ca7d]"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Export Excel (CSV)
+            </a>
             <Link
               href="/book"
               className="rounded-full border border-ivory/25 px-4 py-2 text-xs font-bold hover:border-brass-light hover:text-brass-light"
@@ -260,6 +287,33 @@ export function AdminDashboardClient({
             {toast}
           </div>
         )}
+
+        <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="rounded-2xl border border-border-warm bg-card p-4">
+            <div className="text-2xl font-extrabold tabular-nums text-ink">{reservations.length}</div>
+            <div className="text-xs font-bold text-ink-muted">Recent Bookings</div>
+          </div>
+          <div className="rounded-2xl border border-border-warm bg-card p-4">
+            <div className="text-2xl font-extrabold tabular-nums text-emerald-700">
+              {reservations.filter((r) => r.status === "CONFIRMED" || r.status === "SEATED").length}
+            </div>
+            <div className="text-xs font-bold text-ink-muted">Confirmed / Seated</div>
+          </div>
+          <div className="rounded-2xl border border-border-warm bg-card p-4">
+            <div className="text-2xl font-extrabold tabular-nums text-amber-700">
+              {reservations.filter((r) => r.status === "PENDING").length}
+            </div>
+            <div className="text-xs font-bold text-ink-muted">Pending Approval</div>
+          </div>
+          <div className="rounded-2xl border border-border-warm bg-card p-4">
+            <div className="text-2xl font-extrabold tabular-nums text-crimson">
+              {reservations
+                .filter((r) => r.status !== "CANCELLED" && r.status !== "NO_SHOW")
+                .reduce((s, r) => s + r.partySize, 0)}
+            </div>
+            <div className="text-xs font-bold text-ink-muted">Expected Guests</div>
+          </div>
+        </div>
 
         <div className="mb-6 flex flex-wrap gap-2" role="tablist">
           {[
@@ -555,6 +609,38 @@ export function AdminDashboardClient({
                 className="min-h-11 rounded-full bg-espresso px-7 text-sm font-bold text-brass-light"
               >
                 Save Live Settings
+              </button>
+            </div>
+          </form>
+        )}
+
+        {tab === "settings" && (
+          <form onSubmit={changePassword} className="mt-6 grid max-w-3xl gap-4 rounded-3xl border border-border-warm bg-card p-6 sm:grid-cols-2">
+            <h2 className="font-display text-xl font-bold text-ink sm:col-span-2">Change Admin Password</h2>
+            <div>
+              <label className="block text-xs font-bold">Current Password</label>
+              <input
+                type="password"
+                required
+                value={curPw}
+                onChange={(e) => setCurPw(e.target.value)}
+                className="mt-1 min-h-10 w-full rounded-xl border border-border-warm px-3 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold">New Password (8+ chars)</label>
+              <input
+                type="password"
+                required
+                minLength={8}
+                value={newPw}
+                onChange={(e) => setNewPw(e.target.value)}
+                className="mt-1 min-h-10 w-full rounded-xl border border-border-warm px-3 text-sm"
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <button type="submit" className="min-h-10 rounded-full bg-crimson px-6 text-xs font-bold text-white">
+                Update Password
               </button>
             </div>
           </form>

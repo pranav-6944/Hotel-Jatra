@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { CalendarCheck, MessageCircle, Star, Truck, UtensilsCrossed } from "lucide-react";
@@ -15,6 +15,18 @@ export function HeroParallax({ settings }: { settings: PublicSiteSettings }) {
   });
   const bgY = useTransform(scrollYProgress, [0, 1], ["0%", "18%"]);
   const contentOpacity = useTransform(scrollYProgress, [0, 0.85], [1, 0.25]);
+  const [openNow, setOpenNow] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    const istHour = Number(
+      new Intl.DateTimeFormat("en-IN", {
+        timeZone: "Asia/Kolkata",
+        hour: "2-digit",
+        hour12: false,
+      }).format(new Date())
+    );
+    setOpenNow(istHour >= 11 && istHour <= 23);
+  }, []);
 
   return (
     <section
@@ -47,10 +59,24 @@ export function HeroParallax({ settings }: { settings: PublicSiteSettings }) {
           transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
           className="max-w-2xl"
         >
-          <span className="inline-flex items-center gap-2 rounded-full border border-brass-light/40 bg-brass-light/15 px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-brass-light">
-            <Star className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-            {settings.rating} Rated ({settings.reviewCount}) · Nighoj, Parner
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-2 rounded-full border border-brass-light/40 bg-brass-light/15 px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider text-brass-light">
+              <Star className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+              {settings.rating} Rated ({settings.reviewCount}) · Nighoj, Parner
+            </span>
+            {openNow !== null && (
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold ${
+                  openNow
+                    ? "border border-emerald-400/50 bg-emerald-500/20 text-emerald-200"
+                    : "border border-amber-400/40 bg-amber-500/15 text-amber-200"
+                }`}
+              >
+                <span className={`h-2 w-2 rounded-full ${openNow ? "bg-emerald-400" : "bg-amber-300"}`} />
+                {openNow ? "Open Now · Till 12 AM" : "Opens Daily 11 AM"}
+              </span>
+            )}
+          </div>
 
           <h1 className="mt-5 font-display text-4xl font-bold leading-[1.05] tracking-tight text-white sm:text-6xl">
             Feast Like Family, Spiced the Village Way.

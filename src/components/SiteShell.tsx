@@ -3,12 +3,13 @@
 import { useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { MapPin, Menu, MessageCircle, Phone, ShieldCheck, Truck, X } from "lucide-react";
+import { MapPin, Menu, MessageCircle, Phone, ShieldCheck, Truck, UtensilsCrossed, CalendarCheck, X } from "lucide-react";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 
 export interface PublicSiteSettings {
   name: string;
   marathiName: string;
+  tagline?: string;
   ownerName: string;
   phoneDisplay: string;
   phoneTel: string;
@@ -73,6 +74,13 @@ export function SiteHeader({ settings }: { settings: PublicSiteSettings }) {
 
         <div className="flex items-center gap-2.5">
           <Link
+            href="/admin/login"
+            className="hidden md:inline-flex min-h-10 items-center gap-1.5 rounded-full border border-ivory/30 px-4 text-xs font-bold text-ivory transition hover:border-brass-light hover:text-brass-light"
+          >
+            <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+            Staff Login
+          </Link>
+          <Link
             href="/book"
             className="hidden sm:inline-flex min-h-10 items-center rounded-full bg-brass-light px-5 text-sm font-bold text-espresso transition hover:-translate-y-0.5 hover:bg-[#f2ca7d]"
           >
@@ -111,6 +119,13 @@ export function SiteHeader({ settings }: { settings: PublicSiteSettings }) {
                   {item.label}
                 </Link>
               ))}
+              <Link
+                href="/admin/login"
+                onClick={() => setOpen(false)}
+                className="rounded-lg px-3 py-2.5 text-base font-semibold text-brass-light hover:bg-ivory/10"
+              >
+                Staff Login / Create Account
+              </Link>
               <a
                 href={buildWhatsAppUrl(
                   settings.whatsappNumber,
@@ -138,7 +153,7 @@ export function SiteFooter({ settings }: { settings: PublicSiteSettings }) {
   );
 
   return (
-    <footer className="no-print border-t border-brass-light/20 bg-[#140c08] text-[#d7c3ab]">
+    <footer className="no-print border-t border-brass-light/20 bg-[#140c08] pb-20 text-[#d7c3ab] sm:pb-0">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-2 lg:grid-cols-4 lg:px-8">
         <div>
           <div className="flex items-center gap-3">
@@ -176,10 +191,18 @@ export function SiteFooter({ settings }: { settings: PublicSiteSettings }) {
             <li>
               <Link
                 href="/admin/login"
-                className="inline-flex items-center gap-1.5 text-ivory/70 transition hover:text-brass-light"
+                className="inline-flex items-center gap-1.5 text-ivory/80 transition hover:text-brass-light"
               >
                 <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                Staff Dashboard
+                Staff Login
+              </Link>
+            </li>
+            <li>
+              <Link
+                href="/admin/register"
+                className="text-ivory/70 transition hover:text-brass-light"
+              >
+                Create Staff Account
               </Link>
             </li>
           </ul>
@@ -250,8 +273,15 @@ export function SiteFooter({ settings }: { settings: PublicSiteSettings }) {
         </div>
       </div>
 
-      <div className="border-t border-ivory/10 px-4 py-5 text-center text-xs text-ivory/60">
-        © {new Date().getFullYear()} {settings.name}, Nighoj · Parner, Ahilyanagar. आपलं स्वागत आहे.
+      <div className="border-t border-ivory/10 px-4 py-5 text-xs text-ivory/65">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
+          <span>© {new Date().getFullYear()} {settings.name}, Nighoj · Parner, Ahilyanagar. आपलं स्वागत आहे.</span>
+          <div className="flex flex-wrap items-center gap-4">
+            <Link href="/terms" className="hover:text-brass-light">Terms &amp; Conditions</Link>
+            <Link href="/privacy" className="hover:text-brass-light">Privacy Policy</Link>
+            <Link href="/refund" className="hover:text-brass-light">Cancellation &amp; Refund</Link>
+          </div>
+        </div>
       </div>
     </footer>
   );
@@ -271,10 +301,40 @@ export function WhatsAppFab({ settings }: { settings: PublicSiteSettings }) {
       aria-label="Chat with Hotel Jatra on WhatsApp for inquiries or home delivery"
       whileHover={{ scale: 1.06, y: -2 }}
       whileTap={{ scale: 0.96 }}
-      className="no-print fixed right-5 bottom-5 z-40 inline-flex items-center gap-2.5 rounded-full bg-whatsapp px-4 py-3.5 text-sm font-bold text-white shadow-[0_14px_34px_rgba(18,140,74,0.45)] transition-colors hover:bg-whatsapp-hover"
+      className="no-print fixed right-5 bottom-5 z-40 hidden sm:inline-flex items-center gap-2.5 rounded-full bg-whatsapp px-4 py-3.5 text-sm font-bold text-white shadow-[0_14px_34px_rgba(18,140,74,0.45)] transition-colors hover:bg-whatsapp-hover"
     >
       <MessageCircle className="h-5 w-5" aria-hidden="true" />
-      <span className="hidden sm:inline">WhatsApp Inquiry</span>
+      <span>WhatsApp Inquiry</span>
     </motion.a>
+  );
+}
+
+export function MobileStickyBar({ settings }: { settings: PublicSiteSettings }) {
+  const waHref = buildWhatsAppUrl(
+    settings.whatsappNumber,
+    `Namaskar ${settings.name}! I'd like to inquire about table booking / home delivery.`
+  );
+  return (
+    <nav
+      aria-label="Quick actions"
+      className="no-print fixed right-0 bottom-0 left-0 z-40 grid grid-cols-4 border-t border-brass-light/25 bg-espresso/95 px-1 pt-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))] text-ivory backdrop-blur-md sm:hidden"
+    >
+      <a href={`tel:${settings.phoneTel}`} className="flex min-h-11 flex-col items-center justify-center gap-0.5 text-[11px] font-bold">
+        <Phone className="h-4 w-4 text-brass-light" aria-hidden="true" />
+        Call
+      </a>
+      <Link href="/menu" className="flex min-h-11 flex-col items-center justify-center gap-0.5 text-[11px] font-bold">
+        <MapPin className="h-4 w-4 text-brass-light" aria-hidden="true" />
+        Menu
+      </Link>
+      <Link href="/book" className="flex min-h-11 flex-col items-center justify-center gap-0.5 text-[11px] font-bold text-brass-light">
+        <Truck className="h-4 w-4" aria-hidden="true" />
+        Book
+      </Link>
+      <a href={waHref} target="_blank" rel="noopener noreferrer" className="flex min-h-11 flex-col items-center justify-center gap-0.5 text-[11px] font-bold text-[#79e6a8]">
+        <MessageCircle className="h-4 w-4" aria-hidden="true" />
+        WhatsApp
+      </a>
+    </nav>
   );
 }

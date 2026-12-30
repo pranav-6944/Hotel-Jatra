@@ -265,23 +265,23 @@ export function LiveFloorPlanBooking({ initialData }: { initialData: Availabilit
           ))}
         </div>
 
-        {/* Summary Counters */}
-        <div className="mt-5 grid grid-cols-2 gap-3 border-t border-border-warm pt-4 sm:grid-cols-4">
-          <div className="rounded-xl bg-emerald-50 px-4 py-3 text-emerald-900">
-            <div className="text-2xl font-extrabold tabular-nums">{floor.summary.empty}</div>
-            <div className="text-xs font-bold">Empty &amp; Ready</div>
+        {/* Summary Counters — single compact row on mobile */}
+        <div className="mt-4 grid grid-cols-4 gap-1.5 border-t border-border-warm pt-3 sm:mt-5 sm:gap-3 sm:pt-4">
+          <div className="rounded-xl bg-emerald-50 px-2 py-2 text-center text-emerald-900 sm:px-4 sm:py-3 sm:text-left">
+            <div className="text-lg font-extrabold tabular-nums sm:text-2xl">{floor.summary.empty}</div>
+            <div className="text-[10px] font-bold sm:text-xs">Empty</div>
           </div>
-          <div className="rounded-xl bg-red-50 px-4 py-3 text-red-900">
-            <div className="text-2xl font-extrabold tabular-nums">{floor.summary.reserved}</div>
-            <div className="text-xs font-bold">Reserved</div>
+          <div className="rounded-xl bg-red-50 px-2 py-2 text-center text-red-900 sm:px-4 sm:py-3 sm:text-left">
+            <div className="text-lg font-extrabold tabular-nums sm:text-2xl">{floor.summary.reserved}</div>
+            <div className="text-[10px] font-bold sm:text-xs">Booked</div>
           </div>
-          <div className="rounded-xl bg-amber-50 px-4 py-3 text-amber-900">
-            <div className="text-2xl font-extrabold tabular-nums">{floor.summary.seated}</div>
-            <div className="text-xs font-bold">Dining Now</div>
+          <div className="rounded-xl bg-amber-50 px-2 py-2 text-center text-amber-900 sm:px-4 sm:py-3 sm:text-left">
+            <div className="text-lg font-extrabold tabular-nums sm:text-2xl">{floor.summary.seated}</div>
+            <div className="text-[10px] font-bold sm:text-xs">Dining</div>
           </div>
-          <div className="rounded-xl bg-slate-100 px-4 py-3 text-slate-800">
-            <div className="text-2xl font-extrabold tabular-nums">{floor.summary.hold}</div>
-            <div className="text-xs font-bold">Hold / Cleaning</div>
+          <div className="rounded-xl bg-slate-100 px-2 py-2 text-center text-slate-800 sm:px-4 sm:py-3 sm:text-left">
+            <div className="text-lg font-extrabold tabular-nums sm:text-2xl">{floor.summary.hold}</div>
+            <div className="text-[10px] font-bold sm:text-xs">Hold</div>
           </div>
         </div>
       </div>
@@ -353,7 +353,7 @@ export function LiveFloorPlanBooking({ initialData }: { initialData: Availabilit
               </span>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
               {zoneTables.map((t) => {
                 const st = STATUS_STYLE[t.liveStatus];
                 const isSelected = selectedTable?.id === t.id;
@@ -369,20 +369,20 @@ export function LiveFloorPlanBooking({ initialData }: { initialData: Availabilit
                       setPartySize(Math.min(4, t.capacity));
                       setErrorMsg("");
                     }}
-                    className={`flex flex-col items-start justify-between rounded-2xl border-2 p-4 text-left transition ${st.box} ${
+                    className={`flex flex-col items-start justify-between rounded-2xl border-2 p-3 text-left transition sm:p-4 ${st.box} ${
                       isSelected ? "ring-4 ring-brass/40 border-brass!" : ""
                     }`}
                   >
-                    <div className="flex w-full items-center justify-between gap-2">
-                      <span className="font-display text-xl font-bold text-ink">{t.code}</span>
-                      <span className={`rounded-full px-2.5 py-1 text-[11px] font-extrabold ${st.badge}`}>
-                        {st.label}
+                    <div className="flex w-full items-center justify-between gap-1">
+                      <span className="font-display text-base font-bold text-ink sm:text-xl">{t.code}</span>
+                      <span className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold sm:px-2.5 sm:py-1 sm:text-[11px] ${st.badge}`}>
+                        {t.liveStatus === "EMPTY" ? "Empty" : t.liveStatus === "RESERVED" ? "Booked" : t.liveStatus === "SEATED" ? "Dining" : "Hold"}
                       </span>
                     </div>
-                    <div className="mt-2 text-sm font-semibold text-ink">{t.label}</div>
-                    <div className="mt-3 flex items-center gap-1.5 text-xs font-bold text-ink-muted">
-                      <Users className="h-4 w-4" aria-hidden="true" />
-                      Seats up to {t.capacity} guests
+                    <div className="mt-1.5 text-xs font-semibold text-ink sm:mt-2 sm:text-sm line-clamp-1">{t.label}</div>
+                    <div className="mt-2 flex items-center gap-1 text-[11px] font-bold text-ink-muted sm:mt-3 sm:text-xs">
+                      <Users className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
+                      {t.capacity} seats
                     </div>
                   </motion.button>
                 );

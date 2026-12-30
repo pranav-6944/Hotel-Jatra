@@ -28,8 +28,67 @@ export default async function HomePage() {
     }, new Map<string, { total: number; empty: number }>())
   );
 
+  const faqs = [
+    {
+      q: "Where is Hotel Jatra located in Nighoj?",
+      a: `${settings.addressLine1}, ${settings.addressLine2} — right on the route to Nighoj Ranjankhalge (Potholes) and Malganga Devi Temple.`,
+    },
+    {
+      q: "Do families need to log in to book a table?",
+      a: `No login or account is needed. Visit /book, tap any green empty table for the next ${settings.maxAdvanceHours} hours, enter your name and mobile number, and confirm directly on WhatsApp.`,
+    },
+    {
+      q: "What is Hotel Jatra famous for?",
+      a: "Authentic Maharashtrian Special Mutton Thali, Gavran Chicken Thali, fresh kala masala curries, Pithla Bhakri, pure-veg family dishes, and chilled Solkadhi.",
+    },
+    {
+      q: "Does Hotel Jatra offer Home Delivery in Nighoj?",
+      a: `Yes — ${settings.homeDeliveryNote}. Add dishes in /menu and send your order directly on WhatsApp.`,
+    },
+  ];
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Restaurant",
+        name: settings.name,
+        alternateName: settings.marathiName,
+        servesCuisine: ["Maharashtrian", "Indian", "Family Dining"],
+        priceRange: "₹₹",
+        telephone: settings.phoneTel,
+        address: {
+          "@type": "PostalAddress",
+          streetAddress: settings.addressLine1,
+          addressLocality: "Nighoj, Parner",
+          addressRegion: "Maharashtra",
+          addressCountry: "IN",
+        },
+        aggregateRating: {
+          "@type": "AggregateRating",
+          ratingValue: settings.rating,
+          reviewCount: settings.reviewCount.replace(/\D/g, "") || "400",
+        },
+        url: "https://hotel-jatra.pranavlamkhade21.workers.dev",
+        acceptsReservations: "True",
+      },
+      {
+        "@type": "FAQPage",
+        mainEntity: faqs.map((f) => ({
+          "@type": "Question",
+          name: f.q,
+          acceptedAnswer: { "@type": "Answer", text: f.a },
+        })),
+      },
+    ],
+  };
+
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <SiteHeader settings={settings} />
       <main>
         <HeroParallax settings={settings} />
@@ -54,20 +113,20 @@ export default async function HomePage() {
               </Link>
             </div>
 
-            <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="mt-5 grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
               {zones.map(([zone, counts]) => (
                 <Link
                   key={zone}
                   href="/book"
-                  className="group flex items-center justify-between rounded-2xl border border-border-warm bg-card p-4 shadow-sm transition hover:-translate-y-1 hover:border-emerald-600"
+                  className="group flex items-center justify-between rounded-2xl border border-border-warm bg-card p-3 sm:p-4 shadow-sm transition hover:-translate-y-1 hover:border-emerald-600"
                 >
-                  <div>
-                    <div className="text-sm font-bold text-ink">{zone}</div>
-                    <div className="mt-0.5 text-xs font-semibold text-emerald-700">
-                      {counts.empty} empty · {counts.total} total
+                  <div className="min-w-0">
+                    <div className="truncate text-xs font-bold text-ink sm:text-sm">{zone}</div>
+                    <div className="mt-0.5 text-[11px] font-semibold text-emerald-700 sm:text-xs">
+                      {counts.empty}/{counts.total} empty
                     </div>
                   </div>
-                  <ArrowRight className="h-4 w-4 text-ink-muted transition group-hover:translate-x-1 group-hover:text-emerald-700" />
+                  <ArrowRight className="h-4 w-4 shrink-0 text-ink-muted transition group-hover:translate-x-1 group-hover:text-emerald-700" />
                 </Link>
               ))}
             </div>
@@ -131,18 +190,18 @@ export default async function HomePage() {
                 <strong>{settings.name}</strong> serves freshly ground village masala thalis alongside mild pure-veg comfort food — a favorite stop near Nighoj&apos;s famous Ranjankhalge (Potholes) and Malganga Devi Temple.
               </p>
 
-              <div className="mt-6 grid gap-3 sm:grid-cols-2">
+              <div className="mt-5 grid grid-cols-2 gap-2.5 sm:gap-3">
                 {[
                   { icon: Flame, title: "Fresh Kala Masala", desc: "Authentic spice blends & hot bhakri." },
                   { icon: Users, title: "Large Family Tables", desc: "AC, Hall, Garden & Celebration seating." },
                   { icon: Truck, title: "WhatsApp Home Delivery", desc: "Quick parcel & local delivery desk." },
                   { icon: MapPin, title: "Easy Highway Parking", desc: "Parner Road (SH 51), Nighoj." },
                 ].map((f) => (
-                  <div key={f.title} className="flex gap-3 rounded-2xl border border-border-warm bg-card p-4">
-                    <f.icon className="mt-0.5 h-5 w-5 shrink-0 text-crimson" aria-hidden="true" />
+                  <div key={f.title} className="flex flex-col gap-1.5 rounded-2xl border border-border-warm bg-card p-3 sm:flex-row sm:gap-3 sm:p-4">
+                    <f.icon className="h-5 w-5 shrink-0 text-crimson sm:mt-0.5" aria-hidden="true" />
                     <div>
-                      <h3 className="text-sm font-bold text-ink">{f.title}</h3>
-                      <p className="text-xs text-ink-muted">{f.desc}</p>
+                      <h3 className="text-xs font-bold text-ink sm:text-sm">{f.title}</h3>
+                      <p className="text-[11px] leading-snug text-ink-muted sm:text-xs">{f.desc}</p>
                     </div>
                   </div>
                 ))}
@@ -184,6 +243,30 @@ export default async function HomePage() {
               </div>
               <GoogleReviewCard settings={settings} />
             </Reveal>
+          </div>
+        </section>
+
+        <section className="bg-sand py-14">
+          <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+            <div className="mb-7">
+              <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-crimson">
+                Traveler Guide &amp; FAQ
+              </p>
+              <h2 className="mt-1 font-display text-3xl font-bold text-ink">
+                Quick Answers for Visitors Coming to Nighoj
+              </h2>
+            </div>
+            <div className="space-y-2.5 sm:grid sm:grid-cols-2 sm:gap-4 sm:space-y-0">
+              {faqs.map((f) => (
+                <details key={f.q} className="group rounded-2xl border border-border-warm bg-card p-4 sm:p-5">
+                  <summary className="cursor-pointer list-none font-display text-base font-bold text-ink flex items-center justify-between gap-2 sm:text-lg">
+                    <span>{f.q}</span>
+                    <span className="text-crimson text-lg font-bold transition group-open:rotate-45">+</span>
+                  </summary>
+                  <p className="mt-2 text-sm leading-relaxed text-ink-muted">{f.a}</p>
+                </details>
+              ))}
+            </div>
           </div>
         </section>
 

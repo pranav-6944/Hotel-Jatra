@@ -131,13 +131,13 @@ export function MenuCatalogClient({
 
       {/* Filters */}
       <div className="no-print space-y-3">
-        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Menu categories">
+        <div className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0" role="tablist" aria-label="Menu categories">
           <button
             type="button"
             role="tab"
             aria-selected={activeCat === "all"}
             onClick={() => setActiveCat("all")}
-            className={`min-h-10 rounded-full border px-4 text-sm font-bold transition ${
+            className={`min-h-9 shrink-0 rounded-full border px-3.5 text-xs font-bold transition sm:min-h-10 sm:px-4 sm:text-sm ${
               activeCat === "all"
                 ? "border-espresso bg-espresso text-brass-light"
                 : "border-border-warm bg-card text-ink-muted hover:border-crimson hover:text-crimson"
@@ -152,7 +152,7 @@ export function MenuCatalogClient({
               role="tab"
               aria-selected={activeCat === c.slug}
               onClick={() => setActiveCat(c.slug)}
-              className={`min-h-10 rounded-full border px-4 text-sm font-bold transition ${
+              className={`min-h-9 shrink-0 rounded-full border px-3.5 text-xs font-bold transition sm:min-h-10 sm:px-4 sm:text-sm ${
                 activeCat === c.slug
                   ? "border-espresso bg-espresso text-brass-light"
                   : "border-border-warm bg-card text-ink-muted hover:border-crimson hover:text-crimson"
@@ -206,63 +206,69 @@ export function MenuCatalogClient({
         </div>
       </div>
 
-      {/* Menu Cards Grid */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {/* Menu Cards Grid — compact 2-column density on mobile */}
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3">
         {filtered.map((item) => {
           const qty = bag.get(item.id) ?? 0;
           return (
             <motion.article
               layout
               key={item.id}
-              className="flex flex-col justify-between gap-4 rounded-2xl border border-border-warm bg-card p-5 shadow-sm transition hover:border-brass hover:shadow-md"
+              className="flex flex-col justify-between gap-2.5 rounded-2xl border border-border-warm bg-card p-3 shadow-sm transition hover:border-brass hover:shadow-md sm:gap-4 sm:p-5"
             >
               <div>
-                <div className="flex items-center justify-between gap-2">
-                  <div className="inline-flex items-center gap-2">
+                <div className="flex items-center justify-between gap-1.5">
+                  <div className="inline-flex items-center gap-1.5">
                     <span
                       className={`fssai-mark ${item.dietType === "veg" ? "text-veg" : "text-crimson"}`}
                       title={item.dietType === "veg" ? "Vegetarian" : "Non-Vegetarian"}
                     />
                     {item.isSignature && (
-                      <span className="rounded-full bg-brass-soft px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#6d4506]">
-                        Chef Special
+                      <span className="hidden rounded-full bg-brass-soft px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#6d4506] sm:inline">
+                        Special
                       </span>
                     )}
                   </div>
                   {item.spiceLevel > 0 && (
-                    <span className="inline-flex items-center gap-0.5 text-xs font-bold text-crimson">
-                      <Flame className="h-3.5 w-3.5" aria-hidden="true" />
-                      {item.spiceLevel === 3 ? "Spicy" : item.spiceLevel === 2 ? "Med" : "Mild"}
+                    <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-crimson sm:text-xs">
+                      <Flame className="h-3 w-3 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
+                      {item.spiceLevel === 3 ? "Hot" : item.spiceLevel === 2 ? "Med" : "Mild"}
                     </span>
                   )}
                 </div>
-                <h3 className="mt-3 font-display text-xl font-bold text-ink">{item.name}</h3>
+                <h3 className="mt-2 font-display text-sm font-bold leading-snug text-ink sm:mt-3 sm:text-xl">
+                  {item.name}
+                </h3>
                 {item.marathiName && (
-                  <p className="font-marathi text-xs font-semibold text-crimson">{item.marathiName}</p>
+                  <p className="font-marathi text-[11px] font-semibold text-crimson line-clamp-1 sm:text-xs">
+                    {item.marathiName}
+                  </p>
                 )}
-                <p className="mt-2 text-sm leading-relaxed text-ink-muted">{item.description}</p>
+                <p className="mt-1 text-xs leading-snug text-ink-muted line-clamp-2 sm:mt-2 sm:text-sm sm:line-clamp-none">
+                  {item.description}
+                </p>
               </div>
 
-              <div className="flex items-center justify-between border-t border-dashed border-border-warm pt-3.5">
-                <span className="text-lg font-extrabold text-ink tabular-nums">
+              <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-dashed border-border-warm pt-2.5 sm:pt-3.5">
+                <span className="text-sm font-extrabold text-ink tabular-nums sm:text-lg">
                   {formatINR(item.priceInr)}
                 </span>
                 {qty > 0 ? (
-                  <div className="no-print inline-flex items-center gap-1 rounded-full bg-espresso px-1.5 py-1 text-brass-light">
+                  <div className="no-print inline-flex items-center gap-0.5 rounded-full bg-espresso px-1 py-0.5 text-brass-light sm:gap-1 sm:px-1.5 sm:py-1">
                     <button
                       type="button"
                       onClick={() => updateQty(item.id, -1)}
                       aria-label={`Remove one ${item.name}`}
-                      className="h-7 w-7 rounded-full font-bold text-white hover:bg-white/15"
+                      className="h-6 w-6 rounded-full text-xs font-bold text-white hover:bg-white/15 sm:h-7 sm:w-7"
                     >
                       −
                     </button>
-                    <span className="min-w-5 text-center text-sm font-bold tabular-nums">{qty}</span>
+                    <span className="min-w-4 text-center text-xs font-bold tabular-nums sm:min-w-5 sm:text-sm">{qty}</span>
                     <button
                       type="button"
                       onClick={() => updateQty(item.id, 1)}
                       aria-label={`Add one more ${item.name}`}
-                      className="h-7 w-7 rounded-full font-bold text-white hover:bg-white/15"
+                      className="h-6 w-6 rounded-full text-xs font-bold text-white hover:bg-white/15 sm:h-7 sm:w-7"
                     >
                       +
                     </button>
@@ -271,7 +277,7 @@ export function MenuCatalogClient({
                   <button
                     type="button"
                     onClick={() => updateQty(item.id, 1)}
-                    className="no-print min-h-9 rounded-full border border-border-warm bg-ivory px-4 text-xs font-bold text-ink transition hover:border-crimson hover:text-crimson"
+                    className="no-print min-h-8 rounded-full border border-border-warm bg-ivory px-3 text-[11px] font-bold text-ink transition hover:border-crimson hover:text-crimson sm:min-h-9 sm:px-4 sm:text-xs"
                   >
                     Add +
                   </button>
