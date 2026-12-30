@@ -147,10 +147,10 @@ export default async function HomePage() {
                   </h2>
                 </div>
                 <Link
-                  href="/menu"
+                  href="/menu?view=book"
                   className="inline-flex items-center gap-1.5 text-sm font-bold text-crimson hover:underline"
                 >
-                  View Full Menu Card <ArrowRight className="h-4 w-4" />
+                  Open Menu Book (Flipbook) <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>
               <SignatureCarousel dishes={signatureDishes} />

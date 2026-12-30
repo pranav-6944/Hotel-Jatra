@@ -4,11 +4,17 @@ import { MobileStickyBar, SiteFooter, SiteHeader, WhatsAppFab } from "@/componen
 
 export const dynamic = "force-dynamic";
 
-export default async function MenuPage() {
-  const [settings, catalog] = await Promise.all([
+export default async function MenuPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ view?: string }>;
+}) {
+  const [settings, catalog, params] = await Promise.all([
     getPublicSettings(),
     getMenuCatalog({ onlyAvailable: true }),
+    searchParams,
   ]);
+  const initialView = params.view === "grid" ? "grid" : "book";
 
   return (
     <>
@@ -22,11 +28,16 @@ export default async function MenuPage() {
             Menu Card &amp; Home Delivery Checkout
           </h1>
           <p className="mt-2 max-w-2xl text-base text-ink-muted">
-            <strong>Visiting the restaurant?</strong> Just browse the menu — no need to order online!{" "}
+            <strong>Visiting the restaurant?</strong> Flip through our printed-style Menu Book — no need to order online!{" "}
             <strong>Want Home Delivery or Parcel?</strong> Tap <span className="font-bold text-ink">Add +</span> on dishes and hit the green <span className="font-bold text-whatsapp">Checkout</span> bar at the bottom to send your full order directly to our WhatsApp.
           </p>
         </div>
-        <MenuCatalogClient categories={catalog.categories} items={catalog.items} settings={settings} />
+        <MenuCatalogClient
+          categories={catalog.categories}
+          items={catalog.items}
+          settings={settings}
+          initialView={initialView}
+        />
       </main>
       <SiteFooter settings={settings} />
       <WhatsAppFab settings={settings} />
