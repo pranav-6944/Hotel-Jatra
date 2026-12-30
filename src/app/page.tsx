@@ -111,7 +111,7 @@ export default async function HomePage() {
     },
     {
       q: "Do families need to log in to book a table?",
-      a: `No login or account is needed. Visit /book, tap any green empty table for the next ${settings.maxAdvanceHours} hours, enter your name and mobile number, and confirm directly on WhatsApp.`,
+      a: `No login or account is needed. Visit our Table Booking page, tap any green empty table for the next ${settings.maxAdvanceHours} hours, enter your name and mobile number, and confirm directly on WhatsApp.`,
     },
     {
       q: "What is Hotel Jatra famous for?",
@@ -119,7 +119,7 @@ export default async function HomePage() {
     },
     {
       q: "Does Hotel Jatra offer Home Delivery in Nighoj?",
-      a: `Yes — ${settings.homeDeliveryNote}. Add dishes in /menu and send your order directly on WhatsApp.`,
+      a: `Yes — ${settings.homeDeliveryNote}. Add dishes on our Menu Card and send your order directly on WhatsApp.`,
     },
   ];
 

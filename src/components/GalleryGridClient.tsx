@@ -46,7 +46,7 @@ export function GalleryGridClient({
       {/* Real Google Maps Notice */}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-brass/40 bg-brass-soft/45 p-4 text-sm">
         <div className="max-w-2xl text-ink">
-          <strong>Live Customer Photos on Google Maps:</strong> Google Maps user-uploaded photos cannot be auto-copied without owner originals or a Google Places API key. Tap the button to browse live guest photos, or replace these curated images anytime via <code>src/lib/gallery-data.ts</code>.
+          <strong>Live Customer Photos on Google Maps:</strong> Tap the button to browse real guest-shared photos of Hotel Jatra directly on Google Maps.
         </div>
         <a
           href={googleMapsUrl}
@@ -152,8 +152,7 @@ export function GalleryGridClient({
           ) : (
             <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-dashed border-border-warm bg-card p-6 text-sm text-ink-muted">
               <div>
-                <strong className="text-ink">Video reels slot ready!</strong> Add owner YouTube or MP4 clips in{" "}
-                <code>src/lib/gallery-data.ts</code> (<code>GALLERY_VIDEOS</code>) and they appear here automatically.
+                <strong className="text-ink">Videos Coming Soon:</strong> Follow our restaurant updates and browse guest-shared dining clips directly on Google Maps.
               </div>
               <a
                 href={googleMapsUrl}

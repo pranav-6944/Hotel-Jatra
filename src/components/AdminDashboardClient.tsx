@@ -402,7 +402,7 @@ export function AdminDashboardClient({
           <div className="space-y-4">
             {reservations.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-border-warm bg-card p-10 text-center text-sm text-ink-muted">
-                No active bookings in the last 12 hours yet. Live guest bookings from <code>/book</code> appear here immediately.
+                No active bookings in the last 12 hours yet. Live guest bookings appear here immediately.
               </div>
             ) : (
               reservations.map((r) => (

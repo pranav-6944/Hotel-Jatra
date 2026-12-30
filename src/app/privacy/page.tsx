@@ -40,14 +40,14 @@ export default async function PrivacyPage() {
           <section>
             <h2 className="font-display text-xl font-bold">3. Private Status Links &amp; Security</h2>
             <p className="mt-2 text-ink-muted">
-              Each booking creates a cryptographically random private status/cancellation link. Only a one-way <strong>SHA-256 hash</strong> of that token is stored in our database, and public booking views mask your phone number (e.g., <code>XXXXXX3210</code>). All traffic runs over HTTPS on Cloudflare Workers + D1.
+              Each booking creates a private status and cancellation link protected with encrypted verification, and public booking views mask your phone number (e.g., <code>XXXXXX3210</code>). All traffic is secured over HTTPS.
             </p>
           </section>
 
           <section>
             <h2 className="font-display text-xl font-bold">4. Automatic 7-Day Data Cleanup</h2>
             <p className="mt-2 text-ink-muted">
-              Completed, cancelled, and expired (no-show) reservation records are automatically purged from our Cloudflare D1 database after <strong>7 days</strong>, keeping storage lean and minimizing personal data retention.
+              Completed, cancelled, and expired (no-show) reservation records are automatically cleared after <strong>7 days</strong>, minimizing personal data retention.
             </p>
           </section>
 

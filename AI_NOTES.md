@@ -3,7 +3,7 @@
 ## Architecture & Live Deployment
 - **Root:** `C:\Users\prana_b2roblq\Downloads\Main Projects\Hotel-Jatra-App`
 - **GitHub Repo:** `https://github.com/pranav-6944/Hotel-Jatra` (`main`)
-- **Live Cloudflare Worker URL:** `https://hotel-jatra.pranavlamkhade21.workers.dev` (Version `cac1cff6-e30c-47cc-922f-762d07ebf23e`, 1182.58 KiB gzipped, 120ms startup)
+- **Live Cloudflare Worker URL:** `https://hotel-jatra.pranavlamkhade21.workers.dev` (Version `8e76c957-541d-4f1f-8a3b-0a5cdea37ed3`, 1177.31 KiB gzipped, 129ms startup)
 - **Cloudflare D1 Database:** `hotel-jatra-db` (`b9071bdd-b049-4368-b7af-c9ab507d20e4`, binding `DB`) — seeded with 6 categories, 21 dishes, 13 dining tables, 1 settings row, and 1 owner account.
 - **Previous static backup:** `C:\Users\prana_b2roblq\Downloads\Main Projects\Hotel-Jatra` (~1.09 MB, untouched).
 - **Stack:** Next.js 15 App Router, React 19, TypeScript (`strict: true`), Tailwind CSS v4, Framer Motion 12, Lucide icons, Zod, `@opennextjs/cloudflare` 1.21.2, native Cloudflare D1 SQL (`src/lib/d1.ts`, zero Prisma WASM in Worker bundle). `prisma/schema.prisma` + `migrations/0001_init.sql` kept as schema source of truth.
@@ -78,6 +78,15 @@
 - Upgraded `/` JSON-LD (`WebSite`, `Restaurant` with `image`, `hasMenu`, `hasMap`, `areaServed`, `paymentAccepted`, `currenciesAccepted`, `ReserveAction`, `OrderAction`, `FAQPage`) and added live D1 **`Menu` / `MenuSection` / `MenuItem` JSON-LD** to `/menu` (escaped `<` as `\u003c` for XSS safety).
 - Added `public/llms.txt` (AEO/GEO machine-readable facts for AI answer engines) and `src/app/manifest.ts` (fixes `/manifest.webmanifest` 404).
 - Still required off-page for #1 Google ranking: custom domain on Cloudflare (`.workers.dev` limits local ranking), Google Search Console verification + `sitemap.xml` submission, Google Business Profile link + NAP consistency + real photos & reviews.
+
+## White-Label Copy Cleanup (Pass 11)
+- Removed all customer-facing technical/infrastructure labels so the site reads cleanly for restaurant clients & guests:
+  - `src/app/menu/page.tsx`: `Live Cloudflare D1` -> `Authentic Maharashtrian Kitchen`.
+  - `src/components/GalleryGridClient.tsx`: removed `Google Places API key`, `src/lib/gallery-data.ts`, and `GALLERY_VIDEOS` developer notes.
+  - `src/app/privacy/page.tsx`: removed `SHA-256 hash`, `Cloudflare Workers + D1`, and `Cloudflare D1 database` jargon (kept plain-language security & 7-day cleanup copy).
+  - `src/app/refund/page.tsx`: removed raw `/booking/HJ-XXXXX?t=...` code pattern.
+  - `src/app/page.tsx`: replaced `/book` and `/menu` paths in FAQ prose with `our Table Booking page` and `our Menu Card`.
+  - `src/components/AdminDashboardClient.tsx`: replaced `<code>/book</code>` in empty bookings state.
 
 ## Key Files
 - `wrangler.jsonc` & `open-next.config.ts` — Cloudflare Workers + D1 + static assets + observability/traces enabled.

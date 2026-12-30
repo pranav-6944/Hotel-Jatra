@@ -35,7 +35,7 @@ export default async function RefundPage() {
           <section>
             <h2 className="font-display text-xl font-bold">2. Free Self-Cancellation</h2>
             <p className="mt-2 text-ink-muted">
-              You may cancel anytime before being seated using the private status link displayed after booking (<code>/booking/HJ-XXXXX?t=...</code>). Cancelling frees the table immediately for other families and resets your 24-hour booking limit.
+              You may cancel anytime before being seated using the private status link displayed right after booking. Cancelling frees the table immediately for other families and resets your 24-hour booking limit.
             </p>
           </section>
 

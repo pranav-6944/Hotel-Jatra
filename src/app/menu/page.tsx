@@ -72,7 +72,7 @@ export default async function MenuPage({
       <main className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="mb-8">
           <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-crimson">
-            Digital Menu Card · Live Cloudflare D1
+            Digital Menu Card · Authentic Maharashtrian Kitchen
           </p>
           <h1 className="mt-1 font-display text-4xl font-bold text-ink sm:text-5xl">
             Menu Card &amp; Home Delivery Checkout
