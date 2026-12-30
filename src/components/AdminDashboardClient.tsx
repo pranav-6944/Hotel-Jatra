@@ -1,0 +1,565 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  LayoutGrid,
+  LogOut,
+  MessageCircle,
+  RefreshCw,
+  Settings,
+  Utensils,
+} from "lucide-react";
+import { buildWhatsAppUrl, formatINR } from "@/lib/whatsapp";
+
+interface AdminReservation {
+  id: string;
+  refCode: string;
+  guestName: string;
+  guestPhone: string;
+  partySize: number;
+  startAt: string;
+  status: string;
+  notes: string;
+  table: { id: number; code: string; zone: string; capacity: number };
+}
+
+interface AdminTable {
+  id: number;
+  code: string;
+  label: string;
+  zone: string;
+  capacity: number;
+  isActive: boolean;
+  manualStatus: string;
+}
+
+interface AdminMenuItem {
+  id: number;
+  name: string;
+  marathiName: string;
+  priceInr: number;
+  dietType: string;
+  isAvailable: boolean;
+  isSignature: boolean;
+  category: { id: number; name: string };
+}
+
+interface AdminSettings {
+  ownerName: string;
+  phoneDisplay: string;
+  phoneTel: string;
+  whatsappNumber: string;
+  hoursDisplay: string;
+  homeDeliveryNote: string;
+  logoUrl: string;
+  isSamplePricing: boolean;
+  maxAdvanceHours: number;
+  slotDurationMin: number;
+  gracePeriodMin: number;
+}
+
+type TabId = "bookings" | "tables" | "menu" | "settings";
+
+export function AdminDashboardClient({
+  staffName,
+  initialSettings,
+}: {
+  staffName: string;
+  initialSettings: AdminSettings;
+}) {
+  const router = useRouter();
+  const [tab, setTab] = useState<TabId>("bookings");
+  const [reservations, setReservations] = useState<AdminReservation[]>([]);
+  const [tables, setTables] = useState<AdminTable[]>([]);
+  const [menuItems, setMenuItems] = useState<AdminMenuItem[]>([]);
+  const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
+  const [settings, setSettings] = useState<AdminSettings>(initialSettings);
+  const [toast, setToast] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const [newDishName, setNewDishName] = useState("");
+  const [newDishPrice, setNewDishPrice] = useState("250");
+  const [newDishDiet, setNewDishDiet] = useState<"veg" | "nonveg">("veg");
+  const [newDishCat, setNewDishCat] = useState("");
+
+  const flash = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(""), 2600);
+  };
+
+  const refreshAll = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [resR, resT, resM] = await Promise.all([
+        fetch("/api/admin/reservations", { cache: "no-store" }),
+        fetch("/api/admin/tables", { cache: "no-store" }),
+        fetch("/api/admin/menu", { cache: "no-store" }),
+      ]);
+      if (resR.status === 401) {
+        router.push("/admin/login");
+        return;
+      }
+      if (resR.ok) {
+        const d = (await resR.json()) as { reservations: AdminReservation[]; settings: AdminSettings };
+        setReservations(d.reservations);
+        setSettings(d.settings);
+      }
+      if (resT.ok) {
+        const d = (await resT.json()) as { tables: AdminTable[] };
+        setTables(d.tables);
+      }
+      if (resM.ok) {
+        const d = (await resM.json()) as { items: AdminMenuItem[]; categories: { id: number; name: string }[] };
+        setMenuItems(d.items);
+        setCategories(d.categories);
+        if (!newDishCat && d.categories[0]) setNewDishCat(String(d.categories[0].id));
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [router, newDishCat]);
+
+  useEffect(() => {
+    void refreshAll();
+  }, [refreshAll]);
+
+  async function updateReservationStatus(id: string, status: string) {
+    const res = await fetch(`/api/admin/reservations/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status }),
+    });
+    if (res.ok) {
+      flash(`Booking marked ${status}.`);
+      void refreshAll();
+    } else {
+      flash("Could not update booking.");
+    }
+  }
+
+  async function updateTableStatus(id: number, manualStatus: "OPEN" | "HOLD" | "CLEANING") {
+    const res = await fetch(`/api/admin/tables/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ manualStatus }),
+    });
+    if (res.ok) {
+      flash(`Table set to ${manualStatus}.`);
+      void refreshAll();
+    }
+  }
+
+  async function toggleDishAvailability(item: AdminMenuItem) {
+    const res = await fetch(`/api/admin/menu/${item.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ isAvailable: !item.isAvailable }),
+    });
+    if (res.ok) {
+      flash(`${item.name} marked ${!item.isAvailable ? "Available" : "Sold Out"}.`);
+      void refreshAll();
+    }
+  }
+
+  async function addDish(e: React.FormEvent) {
+    e.preventDefault();
+    if (!newDishName.trim() || !newDishCat) return;
+    const res = await fetch("/api/admin/menu", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        categoryId: Number(newDishCat),
+        name: newDishName.trim(),
+        priceInr: Number(newDishPrice),
+        dietType: newDishDiet,
+      }),
+    });
+    if (res.ok) {
+      setNewDishName("");
+      flash("New dish added to live menu.");
+      void refreshAll();
+    } else {
+      flash("Failed to add dish.");
+    }
+  }
+
+  async function saveSettings(e: React.FormEvent) {
+    e.preventDefault();
+    const res = await fetch("/api/admin/settings", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ownerName: settings.ownerName,
+        phoneDisplay: settings.phoneDisplay,
+        phoneTel: settings.phoneTel,
+        whatsappNumber: settings.whatsappNumber,
+        hoursDisplay: settings.hoursDisplay,
+        homeDeliveryNote: settings.homeDeliveryNote,
+        logoUrl: settings.logoUrl,
+        isSamplePricing: settings.isSamplePricing,
+        maxAdvanceHours: Number(settings.maxAdvanceHours),
+        slotDurationMin: Number(settings.slotDurationMin),
+        gracePeriodMin: Number(settings.gracePeriodMin),
+      }),
+    });
+    if (res.ok) flash("Settings saved live!");
+    else flash("Check settings values (e.g. digits-only WhatsApp number).");
+  }
+
+  async function logout() {
+    await fetch("/api/admin/auth/logout", { method: "POST" });
+    router.push("/admin/login");
+    router.refresh();
+  }
+
+  return (
+    <div className="min-h-screen bg-ivory">
+      <header className="border-b border-brass-light/20 bg-espresso text-ivory">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-brass-light">
+              Hotel Jatra Management Console
+            </p>
+            <h1 className="font-display text-2xl font-bold text-white">Welcome, {staffName}</h1>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Link
+              href="/book"
+              className="rounded-full border border-ivory/25 px-4 py-2 text-xs font-bold hover:border-brass-light hover:text-brass-light"
+            >
+              View Public Floor Map
+            </Link>
+            <button
+              type="button"
+              onClick={() => void refreshAll()}
+              className="inline-flex items-center gap-1.5 rounded-full border border-ivory/25 px-4 py-2 text-xs font-bold hover:border-brass-light"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+              Refresh
+            </button>
+            <button
+              type="button"
+              onClick={logout}
+              className="inline-flex items-center gap-1.5 rounded-full bg-crimson px-4 py-2 text-xs font-bold text-white hover:bg-crimson-hover"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              Logout
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        {toast && (
+          <div
+            role="status"
+            className="mb-5 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-900"
+          >
+            {toast}
+          </div>
+        )}
+
+        <div className="mb-6 flex flex-wrap gap-2" role="tablist">
+          {[
+            { id: "bookings", label: "Live Bookings", icon: LayoutGrid },
+            { id: "tables", label: "Tables & Holds", icon: LayoutGrid },
+            { id: "menu", label: "Menu & Sold Out", icon: Utensils },
+            { id: "settings", label: "Owner & 24h Rules", icon: Settings },
+          ].map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.id}
+              onClick={() => setTab(t.id as TabId)}
+              className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-4 text-sm font-bold transition ${
+                tab === t.id
+                  ? "border-espresso bg-espresso text-brass-light"
+                  : "border-border-warm bg-card text-ink-muted hover:border-crimson"
+              }`}
+            >
+              <t.icon className="h-4 w-4" aria-hidden="true" />
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Bookings Tab */}
+        {tab === "bookings" && (
+          <div className="space-y-4">
+            {reservations.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-border-warm bg-card p-10 text-center text-sm text-ink-muted">
+                No active bookings in the last 12 hours yet. Live guest bookings from <code>/book</code> appear here immediately.
+              </div>
+            ) : (
+              reservations.map((r) => (
+                <div
+                  key={r.id}
+                  className="flex flex-col justify-between gap-4 rounded-2xl border border-border-warm bg-card p-5 shadow-sm lg:flex-row lg:items-center"
+                >
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-display text-lg font-bold text-ink">{r.refCode}</span>
+                      <span className="rounded-full bg-brass-soft px-2.5 py-0.5 text-xs font-extrabold text-[#6d4506]">
+                        {r.table.code} · {r.table.zone}
+                      </span>
+                      <span className="rounded-full bg-espresso px-2.5 py-0.5 text-xs font-bold text-brass-light">
+                        {r.status}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-sm font-semibold text-ink">
+                      {r.guestName} · +91 {r.guestPhone} · {r.partySize} guests
+                    </p>
+                    <p className="text-xs text-ink-muted">
+                      {new Date(r.startAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}
+                      {r.notes ? ` · Note: ${r.notes}` : ""}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => updateReservationStatus(r.id, "CONFIRMED")}
+                      className="rounded-full bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white"
+                    >
+                      Confirm
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => updateReservationStatus(r.id, "SEATED")}
+                      className="rounded-full bg-amber-600 px-3.5 py-1.5 text-xs font-bold text-white"
+                    >
+                      Seat Family
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => updateReservationStatus(r.id, "COMPLETED")}
+                      className="rounded-full border border-border-warm px-3.5 py-1.5 text-xs font-bold"
+                    >
+                      Complete / Free
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => updateReservationStatus(r.id, "CANCELLED")}
+                      className="rounded-full border border-red-300 px-3.5 py-1.5 text-xs font-bold text-red-700"
+                    >
+                      Cancel
+                    </button>
+                    <a
+                      href={buildWhatsAppUrl(
+                        `91${r.guestPhone}`,
+                        `Namaskar ${r.guestName}! Regarding your Hotel Jatra table booking ${r.refCode} (Table ${r.table.code}).`
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-full bg-whatsapp px-3.5 py-1.5 text-xs font-bold text-white"
+                    >
+                      <MessageCircle className="h-3.5 w-3.5" /> Reply
+                    </a>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        )}
+
+        {/* Tables Tab */}
+        {tab === "tables" && (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {tables.map((t) => (
+              <div key={t.id} className="rounded-2xl border border-border-warm bg-card p-5 shadow-sm">
+                <div className="flex items-center justify-between">
+                  <span className="font-display text-xl font-bold">{t.code}</span>
+                  <span className="text-xs font-bold text-ink-muted">{t.capacity} seats</span>
+                </div>
+                <p className="text-sm font-semibold">{t.label} · {t.zone}</p>
+                <p className="mt-1 text-xs font-bold text-crimson">Status: {t.manualStatus}</p>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {(["OPEN", "CLEANING", "HOLD"] as const).map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      onClick={() => updateTableStatus(t.id, s)}
+                      className={`rounded-full px-3 py-1 text-xs font-bold ${
+                        t.manualStatus === s
+                          ? "bg-espresso text-brass-light"
+                          : "border border-border-warm text-ink-muted"
+                      }`}
+                    >
+                      {s}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Menu Tab */}
+        {tab === "menu" && (
+          <div className="space-y-6">
+            <form onSubmit={addDish} className="grid gap-3 rounded-2xl border border-border-warm bg-card p-5 sm:grid-cols-5">
+              <input
+                required
+                placeholder="New dish name"
+                value={newDishName}
+                onChange={(e) => setNewDishName(e.target.value)}
+                className="min-h-10 rounded-xl border border-border-warm px-3 text-sm sm:col-span-2"
+              />
+              <input
+                required
+                type="number"
+                min={10}
+                value={newDishPrice}
+                onChange={(e) => setNewDishPrice(e.target.value)}
+                className="min-h-10 rounded-xl border border-border-warm px-3 text-sm"
+              />
+              <select
+                value={newDishCat}
+                onChange={(e) => setNewDishCat(e.target.value)}
+                className="min-h-10 rounded-xl border border-border-warm px-3 text-sm"
+              >
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>{c.name}</option>
+                ))}
+              </select>
+              <div className="flex gap-2">
+                <select
+                  value={newDishDiet}
+                  onChange={(e) => setNewDishDiet(e.target.value as "veg" | "nonveg")}
+                  className="min-h-10 rounded-xl border border-border-warm px-2 text-sm"
+                >
+                  <option value="veg">Veg</option>
+                  <option value="nonveg">Non-Veg</option>
+                </select>
+                <button type="submit" className="min-h-10 flex-1 rounded-xl bg-crimson px-3 text-xs font-bold text-white">
+                  Add
+                </button>
+              </div>
+            </form>
+
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {menuItems.map((m) => (
+                <div key={m.id} className="flex items-center justify-between gap-3 rounded-2xl border border-border-warm bg-card p-4">
+                  <div>
+                    <div className="text-sm font-bold">{m.name}</div>
+                    <div className="text-xs text-ink-muted">{m.category.name} · {formatINR(m.priceInr)}</div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => toggleDishAvailability(m)}
+                    className={`rounded-full px-3 py-1 text-xs font-bold ${
+                      m.isAvailable ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800"
+                    }`}
+                  >
+                    {m.isAvailable ? "Available" : "Sold Out"}
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Settings Tab */}
+        {tab === "settings" && (
+          <form onSubmit={saveSettings} className="grid max-w-3xl gap-4 rounded-3xl border border-border-warm bg-card p-6 sm:grid-cols-2">
+            <div>
+              <label className="block text-xs font-bold">Owner / Manager Name</label>
+              <input
+                value={settings.ownerName}
+                onChange={(e) => setSettings({ ...settings, ownerName: e.target.value })}
+                className="mt-1 min-h-10 w-full rounded-xl border border-border-warm px-3 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold">Display Phone</label>
+              <input
+                value={settings.phoneDisplay}
+                onChange={(e) => setSettings({ ...settings, phoneDisplay: e.target.value })}
+                className="mt-1 min-h-10 w-full rounded-xl border border-border-warm px-3 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold">WhatsApp Digits (e.g. 918805567456)</label>
+              <input
+                value={settings.whatsappNumber}
+                onChange={(e) => setSettings({ ...settings, whatsappNumber: e.target.value })}
+                className="mt-1 min-h-10 w-full rounded-xl border border-border-warm px-3 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold">Logo Path / URL</label>
+              <input
+                value={settings.logoUrl}
+                onChange={(e) => setSettings({ ...settings, logoUrl: e.target.value })}
+                className="mt-1 min-h-10 w-full rounded-xl border border-border-warm px-3 text-sm"
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-bold">Home Delivery Note</label>
+              <input
+                value={settings.homeDeliveryNote}
+                onChange={(e) => setSettings({ ...settings, homeDeliveryNote: e.target.value })}
+                className="mt-1 min-h-10 w-full rounded-xl border border-border-warm px-3 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold">Max Advance Hours (2–24)</label>
+              <input
+                type="number"
+                min={2}
+                max={24}
+                value={settings.maxAdvanceHours}
+                onChange={(e) => setSettings({ ...settings, maxAdvanceHours: Number(e.target.value) })}
+                className="mt-1 min-h-10 w-full rounded-xl border border-border-warm px-3 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold">Slot Duration (Minutes)</label>
+              <input
+                type="number"
+                min={45}
+                max={180}
+                value={settings.slotDurationMin}
+                onChange={(e) => setSettings({ ...settings, slotDurationMin: Number(e.target.value) })}
+                className="mt-1 min-h-10 w-full rounded-xl border border-border-warm px-3 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold">Auto-Release Grace Period (Min)</label>
+              <input
+                type="number"
+                min={10}
+                max={60}
+                value={settings.gracePeriodMin}
+                onChange={(e) => setSettings({ ...settings, gracePeriodMin: Number(e.target.value) })}
+                className="mt-1 min-h-10 w-full rounded-xl border border-border-warm px-3 text-sm"
+              />
+            </div>
+            <div className="flex items-end">
+              <label className="inline-flex items-center gap-2 text-sm font-semibold">
+                <input
+                  type="checkbox"
+                  checked={settings.isSamplePricing}
+                  onChange={(e) => setSettings({ ...settings, isSamplePricing: e.target.checked })}
+                  className="h-4 w-4 accent-crimson"
+                />
+                Show Sample Price Notice
+              </label>
+            </div>
+            <div className="sm:col-span-2">
+              <button
+                type="submit"
+                className="min-h-11 rounded-full bg-espresso px-7 text-sm font-bold text-brass-light"
+              >
+                Save Live Settings
+              </button>
+            </div>
+          </form>
+        )}
+      </main>
+    </div>
+  );
+}

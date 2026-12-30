@@ -1,0 +1,20 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "hotel-jatra",
+  "compatibility_date": "2026-12-30",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "hotel-jatra-db",
+      "database_id": "b9071bdd-b049-4368-b7af-c9ab507d20e4",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

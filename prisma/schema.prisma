@@ -1,0 +1,122 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Local dev uses SQLite (zero Docker / low laptop storage).
+// Production Neon/Supabase PostgreSQL: change provider to "postgresql" and set DATABASE_URL.
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model RestaurantSettings {
+  id                  Int      @id @default(1)
+  name                String   @default("Hotel Jatra")
+  marathiName         String   @default("हॉटेल जत्रा")
+  tagline             String   @default("Authentic Maharashtrian Family Kitchen & Thali House")
+  ownerName           String   @default("Hotel Jatra Management") // Confirm owner's real name in /admin/settings
+  phoneDisplay        String   @default("+91 88055 67456") // Directory listing — confirm active number
+  phoneTel            String   @default("+918805567456")
+  whatsappNumber      String   @default("918805567456")
+  addressLine1        String   @default("Near Molika Devi College, Parner Road (MH SH 51)")
+  addressLine2        String   @default("Nighoj, Tal. Parner, Dist. Ahilyanagar, Maharashtra")
+  hoursDisplay        String   @default("Open Daily · 11:00 AM – 12:00 AM")
+  homeDeliveryNote    String   @default("Home Delivery available around Nighoj via WhatsApp (confirm charges & area)")
+  logoUrl             String   @default("/images/hotel-jatra-logo.svg")
+  rating              String   @default("4.4")
+  reviewCount         String   @default("400+")
+  googleMapsUrl       String   @default("https://www.google.com/maps/search/?api=1&query=Hotel+Jatra+Nighoj+Parner+Ahilyanagar+Maharashtra")
+  googleMapsEmbedUrl  String   @default("https://maps.google.com/maps?q=Hotel+Jatra+Nighoj+Parner+Ahilyanagar+Maharashtra&t=&z=15&ie=UTF8&iwloc=&output=embed")
+  googleReviewUrl     String   @default("https://www.google.com/maps/search/?api=1&query=Hotel+Jatra+Nighoj+Parner+Ahilyanagar+Maharashtra")
+  isSamplePricing     Boolean  @default(true)
+  maxAdvanceHours     Int      @default(24)
+  slotDurationMin     Int      @default(90)
+  gracePeriodMin      Int      @default(20)
+  updatedAt           DateTime @updatedAt
+}
+
+model MenuCategory {
+  id          Int        @id @default(autoincrement())
+  slug        String     @unique
+  name        String
+  marathiName String
+  sortOrder   Int        @default(0)
+  items       MenuItem[]
+}
+
+model MenuItem {
+  id          Int          @id @default(autoincrement())
+  slug        String       @unique
+  categoryId  Int
+  category    MenuCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  name        String
+  marathiName String
+  description String
+  priceInr    Int
+  dietType    String       // "veg" | "nonveg"
+  spiceLevel  Int          @default(1) // 0..3
+  isSignature Boolean      @default(false)
+  isAvailable Boolean      @default(true)
+  sortOrder   Int          @default(0)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+}
+
+model DiningTable {
+  id           Int           @id @default(autoincrement())
+  code         String        @unique // e.g. "FH-1", "AC-1"
+  label        String        // e.g. "Family Table 1"
+  zone         String        // "Family Hall" | "AC Section" | "Garden Area" | "Celebration"
+  capacity     Int
+  gridRow      Int           @default(1)
+  gridCol      Int           @default(1)
+  isActive     Boolean       @default(true)
+  manualStatus String        @default("OPEN") // "OPEN" | "HOLD" | "CLEANING"
+  reservations Reservation[]
+  updatedAt    DateTime      @updatedAt
+}
+
+model Reservation {
+  id               String         @id @default(cuid())
+  refCode          String         @unique // HJ-XXXX
+  tableId          Int
+  table            DiningTable    @relation(fields: [tableId], references: [id])
+  guestName        String
+  guestPhone       String         // normalized 10 digits
+  partySize        Int
+  startAt          DateTime
+  endAt            DateTime
+  status           String         @default("PENDING") // PENDING | CONFIRMED | SEATED | COMPLETED | CANCELLED | NO_SHOW
+  manageTokenHash  String         // SHA-256 hash of secret token returned once to guest
+  kidsMildOption   Boolean        @default(false)
+  celebrationSetup Boolean        @default(false)
+  notes            String         @default("")
+  events           BookingEvent[]
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@index([guestPhone, status, startAt])
+  @@index([tableId, startAt, endAt, status])
+  @@index([status, startAt])
+}
+
+model BookingEvent {
+  id            String      @id @default(cuid())
+  reservationId String
+  reservation   Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  actor         String      // "GUEST" | "SYSTEM" | admin email
+  fromStatus    String
+  toStatus      String
+  note          String      @default("")
+  createdAt     DateTime    @default(now())
+}
+
+model AdminUser {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  name         String
+  role         String   @default("OWNER") // "OWNER" | "STAFF"
+  passwordHash String   // scrypt salt:hash
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+}

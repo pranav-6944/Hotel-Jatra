@@ -1,0 +1,77 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-ivory: #fbf6ee;
+  --color-sand: #f2e6d3;
+  --color-card: #fffdf9;
+  --color-espresso: #1c120e;
+  --color-espresso-soft: #281913;
+  --color-crimson: #9b2c1b;
+  --color-crimson-hover: #7d2113;
+  --color-brass: #c68b2c;
+  --color-brass-light: #eab95f;
+  --color-brass-soft: #f5e2ba;
+  --color-ink: #211712;
+  --color-ink-muted: #5a483c;
+  --color-border-warm: #e0cfb6;
+  --color-veg: #167a3f;
+  --color-whatsapp: #128c4a;
+  --color-whatsapp-hover: #0e703b;
+
+  --font-sans: var(--font-karla), system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-playfair), Georgia, serif;
+  --font-marathi: var(--font-devanagari), var(--font-karla), sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: #fbf6ee;
+  color: #211712;
+}
+
+body {
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-marathi {
+  font-family: var(--font-marathi);
+}
+
+.fssai-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border: 1.6px solid currentColor;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.fssai-mark::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: currentColor;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+}
