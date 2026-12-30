@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Compass, Flame, HeartHandshake, Sparkles } from "lucide-react";
 import { getPublicSettings } from "@/lib/reservations-service";
-import { SiteFooter, SiteHeader, WhatsAppFab } from "@/components/SiteShell";
+import { MobileStickyBar, SiteFooter, SiteHeader, WhatsAppFab } from "@/components/SiteShell";
 
 export const dynamic = "force-dynamic";
 
@@ -68,6 +68,7 @@ export default async function AboutPage() {
       </main>
       <SiteFooter settings={settings} />
       <WhatsAppFab settings={settings} />
+      <MobileStickyBar settings={settings} />
     </>
   );
 }

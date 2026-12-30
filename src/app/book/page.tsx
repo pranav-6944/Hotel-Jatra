@@ -1,6 +1,6 @@
 import { getLiveFloorStatus, getPublicSettings } from "@/lib/reservations-service";
 import { LiveFloorPlanBooking } from "@/components/LiveFloorPlanBooking";
-import { SiteFooter, SiteHeader, WhatsAppFab } from "@/components/SiteShell";
+import { MobileStickyBar, SiteFooter, SiteHeader, WhatsAppFab } from "@/components/SiteShell";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +30,7 @@ export default async function BookPage() {
       </main>
       <SiteFooter settings={settings} />
       <WhatsAppFab settings={settings} />
+      <MobileStickyBar settings={settings} />
     </>
   );
 }

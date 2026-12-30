@@ -6,7 +6,7 @@ import { HeroParallax } from "@/components/HeroParallax";
 import { Reveal } from "@/components/MotionProvider";
 import { SignatureCarousel } from "@/components/SignatureCarousel";
 import { GoogleReviewCard } from "@/components/GoogleReviewCard";
-import { SiteFooter, SiteHeader, WhatsAppFab } from "@/components/SiteShell";
+import { MobileStickyBar, SiteFooter, SiteHeader, WhatsAppFab } from "@/components/SiteShell";
 
 export const dynamic = "force-dynamic";
 
@@ -310,6 +310,7 @@ export default async function HomePage() {
       </main>
       <SiteFooter settings={settings} />
       <WhatsAppFab settings={settings} />
+      <MobileStickyBar settings={settings} />
     </>
   );
 }

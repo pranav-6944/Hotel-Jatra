@@ -52,9 +52,13 @@ interface AdminSettings {
   phoneDisplay: string;
   phoneTel: string;
   whatsappNumber: string;
+  addressLine1: string;
+  addressLine2: string;
   hoursDisplay: string;
   homeDeliveryNote: string;
   logoUrl: string;
+  googleMapsUrl: string;
+  googleReviewUrl: string;
   isSamplePricing: boolean;
   maxAdvanceHours: number;
   slotDurationMin: number;
@@ -84,6 +88,10 @@ export function AdminDashboardClient({
   const [newDishPrice, setNewDishPrice] = useState("250");
   const [newDishDiet, setNewDishDiet] = useState<"veg" | "nonveg">("veg");
   const [newDishCat, setNewDishCat] = useState("");
+  const [newTableCode, setNewTableCode] = useState("");
+  const [newTableLabel, setNewTableLabel] = useState("");
+  const [newTableZone, setNewTableZone] = useState<"Family Hall" | "AC Section" | "Garden Area" | "Celebration">("Family Hall");
+  const [newTableCap, setNewTableCap] = useState("4");
   const [curPw, setCurPw] = useState("");
   const [newPw, setNewPw] = useState("");
 
@@ -188,6 +196,51 @@ export function AdminDashboardClient({
     }
   }
 
+  async function updateDishPrice(item: AdminMenuItem, nextPrice: number) {
+    if (!Number.isFinite(nextPrice) || nextPrice < 10) return;
+    const res = await fetch(`/api/admin/menu/${item.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ priceInr: Math.round(nextPrice) }),
+    });
+    if (res.ok) {
+      flash(`Updated price for ${item.name}.`);
+      void refreshAll();
+    }
+  }
+
+  async function deleteDish(item: AdminMenuItem) {
+    if (!window.confirm(`Remove "${item.name}" from the live menu?`)) return;
+    const res = await fetch(`/api/admin/menu/${item.id}`, { method: "DELETE" });
+    if (res.ok) {
+      flash(`Removed ${item.name}.`);
+      void refreshAll();
+    }
+  }
+
+  async function addTable(e: React.FormEvent) {
+    e.preventDefault();
+    const res = await fetch("/api/admin/tables", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        code: newTableCode.trim().toUpperCase(),
+        label: newTableLabel.trim(),
+        zone: newTableZone,
+        capacity: Number(newTableCap),
+      }),
+    });
+    const d = (await res.json()) as { error?: string };
+    if (res.ok) {
+      setNewTableCode("");
+      setNewTableLabel("");
+      flash("New table added to live floor map!");
+      void refreshAll();
+    } else {
+      flash(d.error ?? "Failed to add table.");
+    }
+  }
+
   async function saveSettings(e: React.FormEvent) {
     e.preventDefault();
     const res = await fetch("/api/admin/settings", {
@@ -198,9 +251,13 @@ export function AdminDashboardClient({
         phoneDisplay: settings.phoneDisplay,
         phoneTel: settings.phoneTel,
         whatsappNumber: settings.whatsappNumber,
+        addressLine1: settings.addressLine1,
+        addressLine2: settings.addressLine2,
         hoursDisplay: settings.hoursDisplay,
         homeDeliveryNote: settings.homeDeliveryNote,
         logoUrl: settings.logoUrl,
+        googleMapsUrl: settings.googleMapsUrl,
+        googleReviewUrl: settings.googleReviewUrl,
         isSamplePricing: settings.isSamplePricing,
         maxAdvanceHours: Number(settings.maxAdvanceHours),
         slotDurationMin: Number(settings.slotDurationMin),
@@ -421,33 +478,74 @@ export function AdminDashboardClient({
 
         {/* Tables Tab */}
         {tab === "tables" && (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {tables.map((t) => (
-              <div key={t.id} className="rounded-2xl border border-border-warm bg-card p-5 shadow-sm">
-                <div className="flex items-center justify-between">
-                  <span className="font-display text-xl font-bold">{t.code}</span>
-                  <span className="text-xs font-bold text-ink-muted">{t.capacity} seats</span>
+          <div className="space-y-6">
+            <form onSubmit={addTable} className="grid gap-3 rounded-2xl border border-border-warm bg-card p-5 sm:grid-cols-5">
+              <input
+                required
+                placeholder="Code (e.g. FH-6)"
+                value={newTableCode}
+                onChange={(e) => setNewTableCode(e.target.value)}
+                className="min-h-10 rounded-xl border border-border-warm px-3 text-sm"
+              />
+              <input
+                required
+                placeholder="Label (Family Table 6)"
+                value={newTableLabel}
+                onChange={(e) => setNewTableLabel(e.target.value)}
+                className="min-h-10 rounded-xl border border-border-warm px-3 text-sm"
+              />
+              <select
+                value={newTableZone}
+                onChange={(e) => setNewTableZone(e.target.value as typeof newTableZone)}
+                className="min-h-10 rounded-xl border border-border-warm px-3 text-sm"
+              >
+                <option value="Family Hall">Family Hall</option>
+                <option value="AC Section">AC Section</option>
+                <option value="Garden Area">Garden Area</option>
+                <option value="Celebration">Celebration</option>
+              </select>
+              <input
+                required
+                type="number"
+                min={2}
+                max={24}
+                value={newTableCap}
+                onChange={(e) => setNewTableCap(e.target.value)}
+                className="min-h-10 rounded-xl border border-border-warm px-3 text-sm"
+              />
+              <button type="submit" className="min-h-10 rounded-xl bg-crimson px-4 text-xs font-bold text-white">
+                Add Table
+              </button>
+            </form>
+
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {tables.map((t) => (
+                <div key={t.id} className="rounded-2xl border border-border-warm bg-card p-4 shadow-sm sm:p-5">
+                  <div className="flex items-center justify-between">
+                    <span className="font-display text-xl font-bold">{t.code}</span>
+                    <span className="text-xs font-bold text-ink-muted">{t.capacity} seats</span>
+                  </div>
+                  <p className="text-sm font-semibold">{t.label} · {t.zone}</p>
+                  <p className="mt-1 text-xs font-bold text-crimson">Status: {t.manualStatus}</p>
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    {(["OPEN", "CLEANING", "HOLD"] as const).map((s) => (
+                      <button
+                        key={s}
+                        type="button"
+                        onClick={() => updateTableStatus(t.id, s)}
+                        className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                          t.manualStatus === s
+                            ? "bg-espresso text-brass-light"
+                            : "border border-border-warm text-ink-muted"
+                        }`}
+                      >
+                        {s}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-                <p className="text-sm font-semibold">{t.label} · {t.zone}</p>
-                <p className="mt-1 text-xs font-bold text-crimson">Status: {t.manualStatus}</p>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  {(["OPEN", "CLEANING", "HOLD"] as const).map((s) => (
-                    <button
-                      key={s}
-                      type="button"
-                      onClick={() => updateTableStatus(t.id, s)}
-                      className={`rounded-full px-3 py-1 text-xs font-bold ${
-                        t.manualStatus === s
-                          ? "bg-espresso text-brass-light"
-                          : "border border-border-warm text-ink-muted"
-                      }`}
-                    >
-                      {s}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         )}
 
@@ -496,20 +594,39 @@ export function AdminDashboardClient({
 
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {menuItems.map((m) => (
-                <div key={m.id} className="flex items-center justify-between gap-3 rounded-2xl border border-border-warm bg-card p-4">
+                <div key={m.id} className="flex flex-col justify-between gap-3 rounded-2xl border border-border-warm bg-card p-4">
                   <div>
                     <div className="text-sm font-bold">{m.name}</div>
                     <div className="text-xs text-ink-muted">{m.category.name} · {formatINR(m.priceInr)}</div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => toggleDishAvailability(m)}
-                    className={`rounded-full px-3 py-1 text-xs font-bold ${
-                      m.isAvailable ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800"
-                    }`}
-                  >
-                    {m.isAvailable ? "Available" : "Sold Out"}
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const raw = window.prompt(`New price (INR) for ${m.name}:`, String(m.priceInr));
+                        if (raw !== null) void updateDishPrice(m, Number(raw));
+                      }}
+                      className="rounded-full border border-border-warm px-3 py-1 text-xs font-bold text-ink hover:border-brass"
+                    >
+                      Edit ₹
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => toggleDishAvailability(m)}
+                      className={`rounded-full px-3 py-1 text-xs font-bold ${
+                        m.isAvailable ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800"
+                      }`}
+                    >
+                      {m.isAvailable ? "Available" : "Sold Out"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deleteDish(m)}
+                      className="rounded-full border border-red-200 px-3 py-1 text-xs font-bold text-red-700 hover:bg-red-50"
+                    >
+                      Delete
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -556,6 +673,38 @@ export function AdminDashboardClient({
               <input
                 value={settings.homeDeliveryNote}
                 onChange={(e) => setSettings({ ...settings, homeDeliveryNote: e.target.value })}
+                className="mt-1 min-h-10 w-full rounded-xl border border-border-warm px-3 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold">Address Line 1</label>
+              <input
+                value={settings.addressLine1}
+                onChange={(e) => setSettings({ ...settings, addressLine1: e.target.value })}
+                className="mt-1 min-h-10 w-full rounded-xl border border-border-warm px-3 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold">Address Line 2</label>
+              <input
+                value={settings.addressLine2}
+                onChange={(e) => setSettings({ ...settings, addressLine2: e.target.value })}
+                className="mt-1 min-h-10 w-full rounded-xl border border-border-warm px-3 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold">Opening Hours Display</label>
+              <input
+                value={settings.hoursDisplay}
+                onChange={(e) => setSettings({ ...settings, hoursDisplay: e.target.value })}
+                className="mt-1 min-h-10 w-full rounded-xl border border-border-warm px-3 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold">Google Review Link</label>
+              <input
+                value={settings.googleReviewUrl}
+                onChange={(e) => setSettings({ ...settings, googleReviewUrl: e.target.value })}
                 className="mt-1 min-h-10 w-full rounded-xl border border-border-warm px-3 text-sm"
               />
             </div>

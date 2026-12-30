@@ -324,11 +324,11 @@ export function MobileStickyBar({ settings }: { settings: PublicSiteSettings }) 
         Call
       </a>
       <Link href="/menu" className="flex min-h-11 flex-col items-center justify-center gap-0.5 text-[11px] font-bold">
-        <MapPin className="h-4 w-4 text-brass-light" aria-hidden="true" />
+        <UtensilsCrossed className="h-4 w-4 text-brass-light" aria-hidden="true" />
         Menu
       </Link>
       <Link href="/book" className="flex min-h-11 flex-col items-center justify-center gap-0.5 text-[11px] font-bold text-brass-light">
-        <Truck className="h-4 w-4" aria-hidden="true" />
+        <CalendarCheck className="h-4 w-4" aria-hidden="true" />
         Book
       </Link>
       <a href={waHref} target="_blank" rel="noopener noreferrer" className="flex min-h-11 flex-col items-center justify-center gap-0.5 text-[11px] font-bold text-[#79e6a8]">
