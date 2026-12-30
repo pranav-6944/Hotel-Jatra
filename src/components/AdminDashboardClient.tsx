@@ -70,9 +70,11 @@ type TabId = "bookings" | "tables" | "menu" | "settings";
 
 export function AdminDashboardClient({
   staffName,
+  staffEmail,
   initialSettings,
 }: {
   staffName: string;
+  staffEmail: string;
   initialSettings: AdminSettings;
 }) {
   const router = useRouter();
@@ -93,6 +95,9 @@ export function AdminDashboardClient({
   const [newTableLabel, setNewTableLabel] = useState("");
   const [newTableZone, setNewTableZone] = useState<"Family Hall" | "AC Section" | "Garden Area" | "Celebration">("Family Hall");
   const [newTableCap, setNewTableCap] = useState("4");
+  const [currentEmail, setCurrentEmail] = useState(staffEmail);
+  const [newEmail, setNewEmail] = useState("");
+  const [emailPw, setEmailPw] = useState("");
   const [curPw, setCurPw] = useState("");
   const [newPw, setNewPw] = useState("");
 
@@ -266,6 +271,25 @@ export function AdminDashboardClient({
     });
     if (res.ok) flash("Settings saved live!");
     else flash("Check settings values (e.g. digits-only WhatsApp number).");
+  }
+
+  async function changeEmail(e: React.FormEvent) {
+    e.preventDefault();
+    const res = await fetch("/api/admin/auth/email", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ newEmail, currentPassword: emailPw }),
+    });
+    const d = (await res.json()) as { email?: string; error?: string };
+    if (res.ok && d.email) {
+      setCurrentEmail(d.email);
+      setNewEmail("");
+      setEmailPw("");
+      flash(`Login email updated to ${d.email}!`);
+      router.refresh();
+    } else {
+      flash(d.error ?? "Email update failed.");
+    }
   }
 
   async function changePassword(e: React.FormEvent) {
@@ -757,6 +781,47 @@ export function AdminDashboardClient({
                 className="min-h-11 rounded-full bg-espresso px-7 text-sm font-bold text-brass-light"
               >
                 Save Live Settings
+              </button>
+            </div>
+          </form>
+        )}
+
+        {tab === "settings" && (
+          <form onSubmit={changeEmail} className="mt-6 grid max-w-3xl gap-4 rounded-3xl border border-border-warm bg-card p-6 sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <h2 className="font-display text-xl font-bold text-ink">Change Login Email</h2>
+              <p className="mt-0.5 text-xs text-ink-muted">
+                Current login email: <strong className="text-ink">{currentEmail}</strong>
+              </p>
+            </div>
+            <div>
+              <label htmlFor="adminNewEmail" className="block text-xs font-bold">New Email Address</label>
+              <input
+                id="adminNewEmail"
+                type="email"
+                required
+                autoComplete="email"
+                value={newEmail}
+                onChange={(e) => setNewEmail(e.target.value)}
+                placeholder="owner@hoteljatra.in"
+                className="mt-1 min-h-10 w-full rounded-xl border border-border-warm px-3 text-sm"
+              />
+            </div>
+            <div>
+              <label htmlFor="adminEmailPw" className="block text-xs font-bold">Current Password</label>
+              <input
+                id="adminEmailPw"
+                type="password"
+                required
+                autoComplete="current-password"
+                value={emailPw}
+                onChange={(e) => setEmailPw(e.target.value)}
+                className="mt-1 min-h-10 w-full rounded-xl border border-border-warm px-3 text-sm"
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <button type="submit" className="min-h-10 rounded-full bg-espresso px-6 text-xs font-bold text-brass-light">
+                Update Email
               </button>
             </div>
           </form>

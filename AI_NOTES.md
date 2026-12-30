@@ -3,7 +3,7 @@
 ## Architecture & Live Deployment
 - **Root:** `C:\Users\prana_b2roblq\Downloads\Main Projects\Hotel-Jatra-App`
 - **GitHub Repo:** `https://github.com/pranav-6944/Hotel-Jatra` (`main`)
-- **Live Cloudflare Worker URL:** `https://hotel-jatra.pranavlamkhade21.workers.dev` (Version `8e76c957-541d-4f1f-8a3b-0a5cdea37ed3`, 1177.31 KiB gzipped, 129ms startup)
+- **Live Cloudflare Worker URL:** `https://hotel-jatra.pranavlamkhade21.workers.dev` (Version `1e9fc871-2681-409b-b9d1-3639db3df8e3`, 1181.73 KiB gzipped, 162ms startup)
 - **Cloudflare D1 Database:** `hotel-jatra-db` (`b9071bdd-b049-4368-b7af-c9ab507d20e4`, binding `DB`) — seeded with 6 categories, 21 dishes, 13 dining tables, 1 settings row, and 1 owner account.
 - **Previous static backup:** `C:\Users\prana_b2roblq\Downloads\Main Projects\Hotel-Jatra` (~1.09 MB, untouched).
 - **Stack:** Next.js 15 App Router, React 19, TypeScript (`strict: true`), Tailwind CSS v4, Framer Motion 12, Lucide icons, Zod, `@opennextjs/cloudflare` 1.21.2, native Cloudflare D1 SQL (`src/lib/d1.ts`, zero Prisma WASM in Worker bundle). `prisma/schema.prisma` + `migrations/0001_init.sql` kept as schema source of truth.
@@ -87,6 +87,10 @@
   - `src/app/refund/page.tsx`: removed raw `/booking/HJ-XXXXX?t=...` code pattern.
   - `src/app/page.tsx`: replaced `/book` and `/menu` paths in FAQ prose with `our Table Booking page` and `our Menu Card`.
   - `src/components/AdminDashboardClient.tsx`: replaced `<code>/book</code>` in empty bookings state.
+
+## Admin Change Login Email (Pass 12)
+- Added `POST /api/admin/auth/email` (`src/app/api/admin/auth/email/route.ts`): same-origin CSRF check, auth-gated, rate-limited (6 attempts / 15m per user), Zod email validation, active-user + current-password verification, duplicate-email conflict handling (409, incl. SQLite UNIQUE race), D1 update, and signed `httpOnly` session cookie re-issue with the new email.
+- Updated `src/app/admin/page.tsx` and `src/components/AdminDashboardClient.tsx` (`Settings` tab) with a **Change Login Email** form showing the current login email and updating cleanly in place.
 
 ## Key Files
 - `wrangler.jsonc` & `open-next.config.ts` — Cloudflare Workers + D1 + static assets + observability/traces enabled.

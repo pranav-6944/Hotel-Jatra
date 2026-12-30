@@ -10,5 +10,11 @@ export default async function AdminPage() {
   if (!session) redirect("/admin/login");
   const settings = await getPublicSettings();
 
-  return <AdminDashboardClient staffName={session.name} initialSettings={settings} />;
+  return (
+    <AdminDashboardClient
+      staffName={session.name}
+      staffEmail={session.email}
+      initialSettings={settings}
+    />
+  );
 }
