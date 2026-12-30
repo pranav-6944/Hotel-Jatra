@@ -53,6 +53,11 @@
   9. `layoutId` Tab Pill Glide (`/menu` `menuCatPill` & `/gallery` `galleryCatPill`)
   10. Origin-Aware Mobile Menu (`transformOrigin: "top right"` spring popover in `SiteShell.tsx`)
 
+## Home Delivery Checkout UX (Pass 7)
+- Clarified `/menu` copy: dine-in guests simply browse; Home Delivery / Parcel guests tap `Add +` and check out via WhatsApp.
+- Added always-visible sticky floating **Checkout bar** (`bottom-[70px] sm:bottom-6`) once `bagCount > 0`.
+- Upgraded checkout drawer with validated Name, 10-digit Mobile, Delivery Address/Landmark, Payment Preference (`Cash on Delivery` / `UPI on Delivery`), Cooking Notes, `HJ-ORD-XXXX` order ref, pre-filled WhatsApp handoff to owner, and confirmation card.
+
 ## Key Files
 - `wrangler.jsonc` & `open-next.config.ts` — Cloudflare Workers + D1 + static assets + observability/traces enabled.
 - `migrations/0001_init.sql` — D1/SQLite DDL schema matching `prisma/schema.prisma`.

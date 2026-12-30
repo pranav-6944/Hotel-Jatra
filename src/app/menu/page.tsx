@@ -19,10 +19,11 @@ export default async function MenuPage() {
             Digital Menu Card · Live Cloudflare D1
           </p>
           <h1 className="mt-1 font-display text-4xl font-bold text-ink sm:text-5xl">
-            Hotel Jatra Menu &amp; WhatsApp Ordering
+            Menu Card &amp; Home Delivery Checkout
           </h1>
           <p className="mt-2 max-w-2xl text-base text-ink-muted">
-            Add dishes to your bag for Home Delivery in Nighoj, quick Takeaway parcel, or Dine-In pre-order — sent directly on WhatsApp.
+            <strong>Visiting the restaurant?</strong> Just browse the menu — no need to order online!{" "}
+            <strong>Want Home Delivery or Parcel?</strong> Tap <span className="font-bold text-ink">Add +</span> on dishes and hit the green <span className="font-bold text-whatsapp">Checkout</span> bar at the bottom to send your full order directly to our WhatsApp.
           </p>
         </div>
         <MenuCatalogClient categories={catalog.categories} items={catalog.items} settings={settings} />

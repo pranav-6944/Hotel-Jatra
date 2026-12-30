@@ -49,26 +49,34 @@ export function formatReservationMessage(input: {
 
 export function formatOrderBagMessage(input: {
   restaurantName: string;
-  orderType: "Home Delivery" | "Takeaway / Parcel" | "Dine-In Pre-Order";
-  items: { name: string; qty: number; priceInr: number }[];
-  deliveryAddress?: string;
+  orderRef?: string;
+  orderType: "Home Delivery" | "Takeaway / Parcel";
+  guestName?: string;
   guestPhone?: string;
+  deliveryAddress?: string;
+  paymentMethod?: "Cash on Delivery" | "UPI on Delivery";
+  notes?: string;
+  items: { name: string; qty: number; priceInr: number }[];
   isSamplePricing: boolean;
 }): string {
   const lines = input.items.map(
-    (i) => `• ${i.name} × ${i.qty} (${formatINR(i.priceInr * i.qty)})`
+    (i) => `• ${i.name} × ${i.qty} = ${formatINR(i.priceInr * i.qty)}`
   );
   const total = input.items.reduce((sum, i) => sum + i.priceInr * i.qty, 0);
   return [
-    `Namaskar ${input.restaurantName}!`,
-    `Order Type: ${input.orderType}`,
-    input.guestPhone ? `Contact: ${input.guestPhone}` : "",
-    input.deliveryAddress ? `Delivery Location: ${input.deliveryAddress}` : "",
+    `Namaskar ${input.restaurantName}! New ${input.orderType} Order:`,
+    input.orderRef ? `Order Ref: ${input.orderRef}` : "",
+    input.guestName ? `Customer: ${input.guestName}` : "",
+    input.guestPhone ? `Mobile: +91 ${input.guestPhone}` : "",
+    input.deliveryAddress ? `Delivery Address: ${input.deliveryAddress}` : "",
+    input.paymentMethod ? `Payment: ${input.paymentMethod}` : "",
     "",
+    "Items:",
     ...lines,
     "",
-    `Estimated Total: ${formatINR(total)}${input.isSamplePricing ? " (please confirm final rates)" : ""}`,
+    `Estimated Subtotal: ${formatINR(total)}${input.isSamplePricing ? " (please confirm final bill & delivery charge)" : " (plus applicable delivery charge)"}`,
+    input.notes ? `Notes: ${input.notes}` : "",
   ]
-    .filter(Boolean)
+    .filter((line, idx, arr) => line !== "" || (idx > 0 && arr[idx - 1] !== ""))
     .join("\n");
 }

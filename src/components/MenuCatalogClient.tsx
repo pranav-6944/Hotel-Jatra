@@ -54,9 +54,15 @@ export function MenuCatalogClient({
   const [query, setQuery] = useState("");
   const [bag, setBag] = useState<Map<number, number>>(new Map());
   const [bagOpen, setBagOpen] = useState(false);
-  const [orderType, setOrderType] = useState<"Home Delivery" | "Takeaway / Parcel" | "Dine-In Pre-Order">("Home Delivery");
+  const [orderType, setOrderType] = useState<"Home Delivery" | "Takeaway / Parcel">("Home Delivery");
+  const [guestName, setGuestName] = useState("");
   const [deliveryAddress, setDeliveryAddress] = useState("");
   const [guestPhone, setGuestPhone] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState<"Cash on Delivery" | "UPI on Delivery">("Cash on Delivery");
+  const [orderNotes, setOrderNotes] = useState("");
+  const [checkoutError, setCheckoutError] = useState("");
+  const [lastOrderUrl, setLastOrderUrl] = useState<string | null>(null);
+  const [lastOrderRef, setLastOrderRef] = useState<string | null>(null);
   const [favorites, setFavorites] = useState<number[]>([]);
 
   useEffect(() => {
@@ -117,17 +123,52 @@ export function MenuCatalogClient({
     });
   }
 
-  const whatsappUrl = buildWhatsAppUrl(
-    settings.whatsappNumber,
-    formatOrderBagMessage({
-      restaurantName: settings.name,
-      orderType,
-      items: bagList.map((b) => ({ name: b.item.name, qty: b.qty, priceInr: b.item.priceInr })),
-      deliveryAddress: orderType === "Home Delivery" ? deliveryAddress.trim() : undefined,
-      guestPhone: guestPhone.trim() || undefined,
-      isSamplePricing: settings.isSamplePricing,
-    })
-  );
+  function buildCheckoutUrl(orderRef: string) {
+    const cleanPhone = guestPhone.replace(/\D/g, "").slice(-10);
+    return buildWhatsAppUrl(
+      settings.whatsappNumber,
+      formatOrderBagMessage({
+        restaurantName: settings.name,
+        orderRef,
+        orderType,
+        guestName: guestName.trim(),
+        guestPhone: cleanPhone,
+        deliveryAddress: orderType === "Home Delivery" ? deliveryAddress.trim() : undefined,
+        paymentMethod,
+        notes: orderNotes.trim() || undefined,
+        items: bagList.map((b) => ({ name: b.item.name, qty: b.qty, priceInr: b.item.priceInr })),
+        isSamplePricing: settings.isSamplePricing,
+      })
+    );
+  }
+
+  function handleCheckoutSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setCheckoutError("");
+    if (bagCount === 0) {
+      setCheckoutError("Please add at least one dish first.");
+      return;
+    }
+    if (guestName.trim().length < 2) {
+      setCheckoutError("Please enter your full name.");
+      return;
+    }
+    const digits = guestPhone.replace(/\D/g, "");
+    const norm = digits.length === 12 && digits.startsWith("91") ? digits.slice(2) : digits;
+    if (!/^[6-9]\d{9}$/.test(norm)) {
+      setCheckoutError("Enter a valid 10-digit Indian mobile number.");
+      return;
+    }
+    if (orderType === "Home Delivery" && deliveryAddress.trim().length < 5) {
+      setCheckoutError("Enter your delivery address or nearby landmark in Nighoj.");
+      return;
+    }
+    const ref = `HJ-ORD-${Math.floor(1000 + Math.random() * 9000)}`;
+    const url = buildCheckoutUrl(ref);
+    setLastOrderRef(ref);
+    setLastOrderUrl(url);
+    window.open(url, "_blank", "noopener,noreferrer");
+  }
 
   return (
     <div className="space-y-6">
@@ -148,10 +189,10 @@ export function MenuCatalogClient({
           <button
             type="button"
             onClick={() => setBagOpen(true)}
-            className="inline-flex min-h-9 items-center gap-2 rounded-full bg-espresso px-4 text-xs font-bold text-brass-light"
+            className="inline-flex min-h-9 items-center gap-2 rounded-full bg-whatsapp px-4 text-xs font-bold text-white hover:bg-whatsapp-hover"
           >
             <ShoppingBag className="h-3.5 w-3.5" aria-hidden="true" />
-            WhatsApp Bag ({bagCount})
+            Checkout ({bagCount})
           </button>
         </div>
       </div>
@@ -324,7 +365,41 @@ export function MenuCatalogClient({
         </div>
       )}
 
-      {/* WhatsApp Delivery / Order Bag Drawer */}
+      {/* Sticky Floating Checkout Bar — always visible once items are added */}
+      <AnimatePresence>
+        {bagCount > 0 && !bagOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 24 }}
+            transition={{ type: "spring", stiffness: 380, damping: 28 }}
+            className="no-print fixed right-3 bottom-[70px] left-3 z-40 mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl border border-brass-light/40 bg-espresso px-4 py-3 text-ivory shadow-2xl sm:right-auto sm:bottom-6 sm:left-1/2 sm:w-full sm:-translate-x-1/2"
+          >
+            <div>
+              <div className="text-xs font-bold text-brass-light">
+                {bagCount} {bagCount === 1 ? "item" : "items"} · {orderType}
+              </div>
+              <div className="text-base font-extrabold text-white tabular-nums">
+                {formatINR(bagTotal)}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setLastOrderUrl(null);
+                setCheckoutError("");
+                setBagOpen(true);
+              }}
+              className="inline-flex min-h-10 items-center gap-2 rounded-full bg-whatsapp px-5 text-sm font-bold text-white shadow transition hover:bg-whatsapp-hover"
+            >
+              <ShoppingBag className="h-4 w-4" aria-hidden="true" />
+              Checkout →
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Home Delivery / Parcel WhatsApp Checkout Drawer */}
       <AnimatePresence>
         {bagOpen && (
           <motion.div
@@ -337,7 +412,7 @@ export function MenuCatalogClient({
             <motion.aside
               role="dialog"
               aria-modal="true"
-              aria-label="WhatsApp order bag"
+              aria-label="Home delivery checkout"
               initial={{ x: "100%" }}
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
@@ -346,115 +421,203 @@ export function MenuCatalogClient({
               className="flex h-full w-full max-w-md flex-col bg-ivory shadow-2xl"
             >
               <div className="flex items-center justify-between bg-espresso px-5 py-4 text-ivory">
-                <h2 className="font-display text-xl font-bold">WhatsApp Order Bag</h2>
+                <div>
+                  <h2 className="font-display text-xl font-bold">Delivery Checkout</h2>
+                  <p className="text-[11px] text-brass-light">Sends straight to Hotel Jatra on WhatsApp</p>
+                </div>
                 <button
                   type="button"
                   onClick={() => setBagOpen(false)}
-                  aria-label="Close bag"
+                  aria-label="Close checkout"
                   className="rounded-full p-1.5 hover:bg-white/15"
                 >
                   <X className="h-5 w-5" />
                 </button>
               </div>
 
-              <div className="flex-1 space-y-3 overflow-y-auto p-5">
+              <div className="flex-1 space-y-4 overflow-y-auto p-5">
                 {bagList.length === 0 ? (
                   <p className="rounded-2xl border border-dashed border-border-warm p-6 text-center text-sm text-ink-muted">
-                    Tap &ldquo;Add +&rdquo; on any dish to build a Home Delivery, Takeaway, or Pre-Order message for WhatsApp.
+                    No dishes added yet. Tap &ldquo;Add +&rdquo; on dishes for Home Delivery or Takeaway parcel. (Dine-in guests can simply browse!)
                   </p>
                 ) : (
-                  bagList.map(({ item, qty }) => (
-                    <div
-                      key={item.id}
-                      className="flex items-center justify-between gap-3 rounded-xl border border-border-warm bg-card p-3.5"
-                    >
-                      <div>
-                        <div className="text-sm font-bold text-ink">{item.name}</div>
-                        <div className="text-xs text-ink-muted tabular-nums">
-                          {formatINR(item.priceInr)} × {qty} = {formatINR(item.priceInr * qty)}
+                  <div className="space-y-2.5">
+                    {bagList.map(({ item, qty }) => (
+                      <div
+                        key={item.id}
+                        className="flex items-center justify-between gap-3 rounded-xl border border-border-warm bg-card p-3"
+                      >
+                        <div>
+                          <div className="text-sm font-bold text-ink">{item.name}</div>
+                          <div className="text-xs text-ink-muted tabular-nums">
+                            {formatINR(item.priceInr)} × {qty} = {formatINR(item.priceInr * qty)}
+                          </div>
+                        </div>
+                        <div className="inline-flex items-center gap-1 rounded-full bg-espresso px-1.5 py-1 text-brass-light">
+                          <button type="button" onClick={() => updateQty(item.id, -1)} className="h-6 w-6 text-white">−</button>
+                          <span className="min-w-4 text-center text-xs font-bold">{qty}</span>
+                          <button type="button" onClick={() => updateQty(item.id, 1)} className="h-6 w-6 text-white">+</button>
                         </div>
                       </div>
-                      <div className="inline-flex items-center gap-1 rounded-full bg-espresso px-1.5 py-1 text-brass-light">
-                        <button type="button" onClick={() => updateQty(item.id, -1)} className="h-6 w-6 text-white">−</button>
-                        <span className="min-w-4 text-center text-xs font-bold">{qty}</span>
-                        <button type="button" onClick={() => updateQty(item.id, 1)} className="h-6 w-6 text-white">+</button>
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-
-              <div className="space-y-3 border-t border-border-warm bg-card p-5">
-                <div>
-                  <label htmlFor="orderTypeSelect" className="block text-xs font-bold text-ink">
-                    Order Type
-                  </label>
-                  <select
-                    id="orderTypeSelect"
-                    value={orderType}
-                    onChange={(e) =>
-                      setOrderType(
-                        e.target.value as "Home Delivery" | "Takeaway / Parcel" | "Dine-In Pre-Order"
-                      )
-                    }
-                    className="mt-1 min-h-10 w-full rounded-xl border border-border-warm bg-white px-3 text-sm"
-                  >
-                    <option value="Home Delivery">Home Delivery (Nighoj Area)</option>
-                    <option value="Takeaway / Parcel">Takeaway / Parcel</option>
-                    <option value="Dine-In Pre-Order">Dine-In Pre-Order</option>
-                  </select>
-                </div>
-
-                {orderType === "Home Delivery" && (
-                  <div>
-                    <label htmlFor="deliveryAddr" className="block text-xs font-bold text-ink">
-                      Delivery Landmark / Address
-                    </label>
-                    <input
-                      id="deliveryAddr"
-                      value={deliveryAddress}
-                      onChange={(e) => setDeliveryAddress(e.target.value)}
-                      placeholder="Near landmark, village / road..."
-                      className="mt-1 min-h-10 w-full rounded-xl border border-border-warm bg-white px-3 text-sm"
-                    />
+                    ))}
                   </div>
                 )}
 
-                <div>
-                  <label htmlFor="orderPhone" className="block text-xs font-bold text-ink">
-                    Your Mobile (Optional)
-                  </label>
-                  <input
-                    id="orderPhone"
-                    type="tel"
-                    value={guestPhone}
-                    onChange={(e) => setGuestPhone(e.target.value)}
-                    placeholder="10-digit mobile number"
-                    className="mt-1 min-h-10 w-full rounded-xl border border-border-warm bg-white px-3 text-sm"
-                  />
-                </div>
+                {lastOrderUrl && lastOrderRef ? (
+                  <div role="status" className="space-y-3 rounded-2xl border-2 border-emerald-500/50 bg-emerald-50 p-4 text-emerald-950">
+                    <h3 className="font-display text-lg font-bold">Order Ready ({lastOrderRef})</h3>
+                    <p className="text-xs">
+                      Tap below if WhatsApp didn&apos;t open automatically. Your complete order &amp; delivery address are pre-filled for the owner.
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <a
+                        href={lastOrderUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-full bg-whatsapp px-4 text-xs font-bold text-white"
+                      >
+                        <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                        Open WhatsApp Again
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBag(new Map());
+                          setLastOrderUrl(null);
+                          setBagOpen(false);
+                        }}
+                        className="inline-flex min-h-10 items-center rounded-full border border-emerald-700 px-4 text-xs font-bold text-emerald-900"
+                      >
+                        Clear Bag
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  bagList.length > 0 && (
+                    <form id="deliveryCheckoutForm" onSubmit={handleCheckoutSubmit} className="space-y-3 rounded-2xl border border-border-warm bg-card p-4">
+                      <div>
+                        <label htmlFor="orderTypeSelect" className="block text-xs font-bold text-ink">
+                          Order Type *
+                        </label>
+                        <select
+                          id="orderTypeSelect"
+                          value={orderType}
+                          onChange={(e) =>
+                            setOrderType(e.target.value as "Home Delivery" | "Takeaway / Parcel")
+                          }
+                          className="mt-1 min-h-10 w-full rounded-xl border border-border-warm bg-white px-3 text-sm"
+                        >
+                          <option value="Home Delivery">Home Delivery (Nighoj Area)</option>
+                          <option value="Takeaway / Parcel">Takeaway / Self-Pickup Parcel</option>
+                        </select>
+                      </div>
 
-                <div className="flex items-center justify-between border-t border-border-warm pt-2 font-extrabold">
-                  <span>Estimated Total</span>
-                  <span className="tabular-nums">{formatINR(bagTotal)}</span>
-                </div>
+                      <div>
+                        <label htmlFor="orderName" className="block text-xs font-bold text-ink">
+                          Your Full Name *
+                        </label>
+                        <input
+                          id="orderName"
+                          required
+                          value={guestName}
+                          onChange={(e) => setGuestName(e.target.value)}
+                          placeholder="e.g. Swapnil Shinde"
+                          className="mt-1 min-h-10 w-full rounded-xl border border-border-warm bg-white px-3 text-sm"
+                        />
+                      </div>
 
-                <a
-                  href={bagCount > 0 ? whatsappUrl : "#"}
-                  target={bagCount > 0 ? "_blank" : undefined}
-                  rel={bagCount > 0 ? "noopener noreferrer" : undefined}
-                  aria-disabled={bagCount === 0}
-                  onClick={(e) => {
-                    if (bagCount === 0) e.preventDefault();
-                  }}
-                  className={`inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-whatsapp text-sm font-bold text-white transition ${
-                    bagCount > 0 ? "hover:bg-whatsapp-hover" : "opacity-50 cursor-not-allowed"
-                  }`}
-                >
-                  <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                  Send {orderType} on WhatsApp
-                </a>
+                      <div>
+                        <label htmlFor="orderPhone" className="block text-xs font-bold text-ink">
+                          Mobile Number *
+                        </label>
+                        <input
+                          id="orderPhone"
+                          type="tel"
+                          inputMode="numeric"
+                          required
+                          value={guestPhone}
+                          onChange={(e) => setGuestPhone(e.target.value)}
+                          placeholder="10-digit mobile number"
+                          className="mt-1 min-h-10 w-full rounded-xl border border-border-warm bg-white px-3 text-sm"
+                        />
+                      </div>
+
+                      {orderType === "Home Delivery" && (
+                        <div>
+                          <label htmlFor="deliveryAddr" className="block text-xs font-bold text-ink">
+                            Delivery Address / Landmark *
+                          </label>
+                          <textarea
+                            id="deliveryAddr"
+                            rows={2}
+                            required
+                            value={deliveryAddress}
+                            onChange={(e) => setDeliveryAddress(e.target.value)}
+                            placeholder="House/shop, road or nearby landmark in Nighoj..."
+                            className="mt-1 w-full rounded-xl border border-border-warm bg-white px-3 py-2 text-sm"
+                          />
+                        </div>
+                      )}
+
+                      <div>
+                        <label htmlFor="paymentMethod" className="block text-xs font-bold text-ink">
+                          Payment Preference
+                        </label>
+                        <select
+                          id="paymentMethod"
+                          value={paymentMethod}
+                          onChange={(e) =>
+                            setPaymentMethod(e.target.value as "Cash on Delivery" | "UPI on Delivery")
+                          }
+                          className="mt-1 min-h-10 w-full rounded-xl border border-border-warm bg-white px-3 text-sm"
+                        >
+                          <option value="Cash on Delivery">Cash on Delivery</option>
+                          <option value="UPI on Delivery">UPI / PhonePe / GPay on Delivery</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label htmlFor="orderNotes" className="block text-xs font-bold text-ink">
+                          Cooking Notes (Optional)
+                        </label>
+                        <input
+                          id="orderNotes"
+                          value={orderNotes}
+                          onChange={(e) => setOrderNotes(e.target.value)}
+                          placeholder="Less spicy, extra bhakri, etc."
+                          className="mt-1 min-h-10 w-full rounded-xl border border-border-warm bg-white px-3 text-sm"
+                        />
+                      </div>
+
+                      {checkoutError && (
+                        <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-xs font-bold text-red-800">
+                          {checkoutError}
+                        </p>
+                      )}
+                    </form>
+                  )
+                )}
               </div>
+
+              {bagList.length > 0 && !lastOrderUrl && (
+                <div className="space-y-3 border-t border-border-warm bg-card p-5">
+                  <div className="flex items-center justify-between font-extrabold">
+                    <span>Estimated Subtotal</span>
+                    <span className="tabular-nums">{formatINR(bagTotal)}</span>
+                  </div>
+                  <p className="text-[11px] text-ink-muted">
+                    No online payment required now — final bill &amp; delivery time are confirmed directly on WhatsApp.
+                  </p>
+                  <button
+                    type="submit"
+                    form="deliveryCheckoutForm"
+                    className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-whatsapp text-sm font-bold text-white transition hover:bg-whatsapp-hover"
+                  >
+                    <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                    Place {orderType} Order on WhatsApp
+                  </button>
+                </div>
+              )}
             </motion.aside>
           </motion.div>
         )}
