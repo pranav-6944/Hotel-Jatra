@@ -66,6 +66,7 @@ export function SiteHeader({ settings }: { settings: PublicSiteSettings }) {
             <Link
               key={item.href}
               href={item.href}
+              prefetch={true}
               className="text-ivory/85 transition-colors hover:text-brass-light"
             >
               {item.label}
@@ -316,11 +317,11 @@ export function MobileStickyBar({ settings }: { settings: PublicSiteSettings }) 
         <Phone className="h-4 w-4 text-brass-light" aria-hidden="true" />
         Call
       </a>
-      <Link href="/menu" className="flex min-h-11 flex-col items-center justify-center gap-0.5 text-[11px] font-bold">
+      <Link href="/menu" prefetch={true} className="flex min-h-11 flex-col items-center justify-center gap-0.5 text-[11px] font-bold">
         <UtensilsCrossed className="h-4 w-4 text-brass-light" aria-hidden="true" />
         Menu
       </Link>
-      <Link href="/book" className="flex min-h-11 flex-col items-center justify-center gap-0.5 text-[11px] font-bold text-brass-light">
+      <Link href="/book" prefetch={true} className="flex min-h-11 flex-col items-center justify-center gap-0.5 text-[11px] font-bold text-brass-light">
         <CalendarCheck className="h-4 w-4" aria-hidden="true" />
         Book
       </Link>

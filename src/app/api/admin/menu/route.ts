@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getD1 } from "@/lib/d1";
 import { getAdminSession, isSameOrigin } from "@/lib/auth";
-import { getMenuCatalog } from "@/lib/reservations-service";
+import { getMenuCatalog, invalidateMenuCache } from "@/lib/reservations-service";
 import { adminMenuCreateSchema } from "@/lib/validators";
 
 export const dynamic = "force-dynamic";
@@ -50,6 +50,7 @@ export async function POST(request: Request) {
       nowIso
     )
     .run();
+  invalidateMenuCache();
 
   return NextResponse.json({ id: out.meta?.last_row_id, slug }, { status: 201 });
 }

@@ -35,6 +35,11 @@
 - Removed `src/components/GoogleReviewCard.tsx`, the Guest Reviews / Google Maps Review section from `/` and `/contact`, and the "Leave Google Review" footer link (regular Google Maps location embed & Directions link kept).
 - Removed the Play/Pause button from `SignatureCarousel.tsx`; auto-sliding runs continuously and pauses only on user interaction (hover/touch/pointer/focus), resuming when released.
 
+## Performance Optimization (Pass 5)
+- Baseline measured (`CF-RAY ...-EWR`): `/` 2700ms/1743ms, `/menu` 995ms/875ms, `/book` 1333ms/1580ms, `/terms` 2167ms/2068ms, `/gallery` 582ms/572ms, `/about` 607ms/594ms, `/contact` 964ms/1060ms.
+- Root causes: remote D1 round-trips on every click + unthrottled expiry/cleanup `DELETE` queries on every `/` and `/book` hit + missing `loading.tsx` + no Smart Placement.
+- Fixes: 60s per-isolate cache for `getPublicSettings()` & `getMenuCatalog()` (invalidated immediately on admin mutations), throttled `releaseExpiredReservations()` (30s) & `cleanupOldReservations()` (6h) with `force=true` on booking `POST`, `src/app/loading.tsx` instant indicator, explicit `prefetch={true}` on nav links, and `"placement": { "mode": "smart" }` in `wrangler.jsonc`.
+
 ## Key Files
 - `wrangler.jsonc` & `open-next.config.ts` — Cloudflare Workers + D1 + static assets + observability/traces enabled.
 - `migrations/0001_init.sql` — D1/SQLite DDL schema matching `prisma/schema.prisma`.

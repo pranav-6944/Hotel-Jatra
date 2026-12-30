@@ -41,7 +41,7 @@ export async function POST(request: Request) {
   }
 
   const settings = await getPublicSettings();
-  await releaseExpiredReservations(settings.gracePeriodMin);
+  await releaseExpiredReservations(settings.gracePeriodMin, true);
 
   const startAt = new Date(input.startAt);
   const now = new Date();

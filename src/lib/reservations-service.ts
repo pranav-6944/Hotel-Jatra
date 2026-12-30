@@ -42,76 +42,120 @@ export interface PublicFloorTable {
   liveStatus: LiveTableStatus;
 }
 
+// Per-isolate micro-cache eliminates repeated remote D1 round-trips on every page click
+const SETTINGS_TTL_MS = 60_000;
+const MENU_TTL_MS = 60_000;
+const EXPIRE_SWEEP_MS = 30_000;
+const CLEANUP_SWEEP_MS = 6 * 60 * 60_000;
+
+let cachedSettings: { data: SettingsRow; exp: number } | null = null;
+let cachedMenu: { categories: MenuCategoryDTO[]; items: MenuItemDTO[]; exp: number } | null = null;
+let lastExpireSweepMs = 0;
+let lastCleanupSweepMs = 0;
+
+export function invalidateSettingsCache() {
+  cachedSettings = null;
+}
+
+export function invalidateMenuCache() {
+  cachedMenu = null;
+}
+
 export async function getPublicSettings(): Promise<SettingsRow> {
+  const now = Date.now();
+  if (cachedSettings && cachedSettings.exp > now) {
+    return cachedSettings.data;
+  }
   const db = await getD1();
   const row = await db
     .prepare("SELECT * FROM RestaurantSettings WHERE id = 1 LIMIT 1")
     .first<Record<string, unknown>>();
-  if (row) return mapSettings(row);
+  if (row) {
+    const mapped = mapSettings(row);
+    cachedSettings = { data: mapped, exp: now + SETTINGS_TTL_MS };
+    return mapped;
+  }
   await db.prepare("INSERT OR IGNORE INTO RestaurantSettings (id) VALUES (1)").run();
   const fresh = await db
     .prepare("SELECT * FROM RestaurantSettings WHERE id = 1 LIMIT 1")
     .first<Record<string, unknown>>();
-  return mapSettings(fresh ?? {});
+  const mapped = mapSettings(fresh ?? {});
+  cachedSettings = { data: mapped, exp: now + SETTINGS_TTL_MS };
+  return mapped;
 }
 
 export async function getMenuCatalog(options?: { onlyAvailable?: boolean; onlySignature?: boolean }) {
-  const db = await getD1();
-  const catRes = await db
-    .prepare("SELECT id, slug, name, marathiName, sortOrder FROM MenuCategory ORDER BY sortOrder ASC")
-    .all<Record<string, unknown>>();
+  const now = Date.now();
+  let categories: MenuCategoryDTO[];
+  let allItems: MenuItemDTO[];
 
-  const conditions: string[] = [];
-  if (options?.onlyAvailable) conditions.push("m.isAvailable = 1");
-  if (options?.onlySignature) conditions.push("m.isSignature = 1");
-  const whereSql = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
+  if (cachedMenu && cachedMenu.exp > now) {
+    categories = cachedMenu.categories;
+    allItems = cachedMenu.items;
+  } else {
+    const db = await getD1();
+    const [catRes, itemRes] = await Promise.all([
+      db
+        .prepare("SELECT id, slug, name, marathiName, sortOrder FROM MenuCategory ORDER BY sortOrder ASC")
+        .all<Record<string, unknown>>(),
+      db
+        .prepare(
+          `SELECT m.*, c.slug AS catSlug, c.name AS catName
+           FROM MenuItem m
+           INNER JOIN MenuCategory c ON c.id = m.categoryId
+           ORDER BY m.sortOrder ASC, m.name ASC`
+        )
+        .all<Record<string, unknown>>(),
+    ]);
 
-  const itemRes = await db
-    .prepare(
-      `SELECT m.*, c.slug AS catSlug, c.name AS catName
-       FROM MenuItem m
-       INNER JOIN MenuCategory c ON c.id = m.categoryId
-       ${whereSql}
-       ORDER BY m.sortOrder ASC, m.name ASC`
-    )
-    .all<Record<string, unknown>>();
+    categories = (catRes.results ?? []).map((r) => ({
+      id: Number(r.id),
+      slug: String(r.slug),
+      name: String(r.name),
+      marathiName: String(r.marathiName),
+      sortOrder: Number(r.sortOrder),
+    }));
 
-  const categories: MenuCategoryDTO[] = (catRes.results ?? []).map((r) => ({
-    id: Number(r.id),
-    slug: String(r.slug),
-    name: String(r.name),
-    marathiName: String(r.marathiName),
-    sortOrder: Number(r.sortOrder),
-  }));
+    allItems = (itemRes.results ?? []).map((r) => ({
+      id: Number(r.id),
+      slug: String(r.slug),
+      categoryId: Number(r.categoryId),
+      category: {
+        id: Number(r.categoryId),
+        slug: String(r.catSlug),
+        name: String(r.catName),
+      },
+      name: String(r.name),
+      marathiName: String(r.marathiName ?? ""),
+      description: String(r.description ?? ""),
+      priceInr: Number(r.priceInr),
+      dietType: String(r.dietType),
+      spiceLevel: Number(r.spiceLevel ?? 1),
+      isSignature: asBool(r.isSignature),
+      isAvailable: asBool(r.isAvailable),
+      sortOrder: Number(r.sortOrder ?? 0),
+    }));
 
-  const items: MenuItemDTO[] = (itemRes.results ?? []).map((r) => ({
-    id: Number(r.id),
-    slug: String(r.slug),
-    categoryId: Number(r.categoryId),
-    category: {
-      id: Number(r.categoryId),
-      slug: String(r.catSlug),
-      name: String(r.catName),
-    },
-    name: String(r.name),
-    marathiName: String(r.marathiName ?? ""),
-    description: String(r.description ?? ""),
-    priceInr: Number(r.priceInr),
-    dietType: String(r.dietType),
-    spiceLevel: Number(r.spiceLevel ?? 1),
-    isSignature: asBool(r.isSignature),
-    isAvailable: asBool(r.isAvailable),
-    sortOrder: Number(r.sortOrder ?? 0),
-  }));
+    cachedMenu = { categories, items: allItems, exp: now + MENU_TTL_MS };
+  }
 
+  let items = allItems;
+  if (options?.onlyAvailable) items = items.filter((i) => i.isAvailable);
+  if (options?.onlySignature) items = items.filter((i) => i.isSignature);
   return { categories, items };
 }
 
-/** Auto-releases unseated reservations whose arrival + grace period has passed. */
-export async function releaseExpiredReservations(gracePeriodMin: number): Promise<number> {
+/** Auto-releases unseated reservations whose arrival + grace period has passed (throttled for speed). */
+export async function releaseExpiredReservations(gracePeriodMin: number, force = false): Promise<number> {
+  const nowMs = Date.now();
+  if (!force && nowMs - lastExpireSweepMs < EXPIRE_SWEEP_MS) {
+    return 0;
+  }
+  lastExpireSweepMs = nowMs;
+
   const db = await getD1();
-  const now = new Date();
-  const cutoffIso = new Date(now.getTime() - gracePeriodMin * 60_000).toISOString();
+  const now = new Date(nowMs);
+  const cutoffIso = new Date(nowMs - gracePeriodMin * 60_000).toISOString();
 
   const candidates = await db
     .prepare(
@@ -124,30 +168,32 @@ export async function releaseExpiredReservations(gracePeriodMin: number): Promis
   const expired = (candidates.results ?? []).filter((r) =>
     isReservationExpired({ status: r.status, startAt: new Date(asIso(r.startAt)) }, now, gracePeriodMin)
   );
-  if (expired.length === 0) {
-    await cleanupOldReservations(7);
-    return 0;
+
+  if (expired.length > 0) {
+    const nowIso = now.toISOString();
+    const stmts = expired.flatMap((r) => [
+      db
+        .prepare("UPDATE Reservation SET status = 'NO_SHOW', updatedAt = ? WHERE id = ?")
+        .bind(nowIso, r.id),
+      db
+        .prepare(
+          "INSERT INTO BookingEvent (id, reservationId, actor, fromStatus, toStatus, note, createdAt) VALUES (?, ?, 'SYSTEM', ?, 'NO_SHOW', ?, ?)"
+        )
+        .bind(
+          crypto.randomUUID(),
+          r.id,
+          r.status,
+          `Auto-released after ${gracePeriodMin}-minute grace period.`,
+          nowIso
+        ),
+    ]);
+    await db.batch(stmts);
   }
 
-  const nowIso = now.toISOString();
-  const stmts = expired.flatMap((r) => [
-    db
-      .prepare("UPDATE Reservation SET status = 'NO_SHOW', updatedAt = ? WHERE id = ?")
-      .bind(nowIso, r.id),
-    db
-      .prepare(
-        "INSERT INTO BookingEvent (id, reservationId, actor, fromStatus, toStatus, note, createdAt) VALUES (?, ?, 'SYSTEM', ?, 'NO_SHOW', ?, ?)"
-      )
-      .bind(
-        crypto.randomUUID(),
-        r.id,
-        r.status,
-        `Auto-released after ${gracePeriodMin}-minute grace period.`,
-        nowIso
-      ),
-  ]);
-  await db.batch(stmts);
-  await cleanupOldReservations(7);
+  if (force || nowMs - lastCleanupSweepMs >= CLEANUP_SWEEP_MS) {
+    lastCleanupSweepMs = nowMs;
+    await cleanupOldReservations(7);
+  }
   return expired.length;
 }
 

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getD1 } from "@/lib/d1";
 import { getAdminSession, isSameOrigin } from "@/lib/auth";
+import { invalidateMenuCache } from "@/lib/reservations-service";
 import { adminMenuPatchSchema } from "@/lib/validators";
 
 export async function PATCH(
@@ -41,6 +42,7 @@ export async function PATCH(
 
   const db = await getD1();
   await db.prepare(`UPDATE MenuItem SET ${fields.join(", ")} WHERE id = ?`).bind(...vals).run();
+  invalidateMenuCache();
   return NextResponse.json({ ok: true, id: itemId });
 }
 
@@ -60,5 +62,6 @@ export async function DELETE(
 
   const db = await getD1();
   await db.prepare("DELETE FROM MenuItem WHERE id = ?").bind(itemId).run();
+  invalidateMenuCache();
   return NextResponse.json({ ok: true });
 }

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getD1 } from "@/lib/d1";
 import { getAdminSession, isSameOrigin } from "@/lib/auth";
+import { invalidateSettingsCache } from "@/lib/reservations-service";
 import { getPublicSettings } from "@/lib/reservations-service";
 import { adminSettingsPatchSchema } from "@/lib/validators";
 
@@ -38,6 +39,7 @@ export async function PATCH(request: Request) {
 
   const db = await getD1();
   await db.prepare(`UPDATE RestaurantSettings SET ${fields.join(", ")} WHERE id = 1`).bind(...vals).run();
+  invalidateSettingsCache();
   const settings = await getPublicSettings();
   return NextResponse.json({ settings });
 }
