@@ -262,14 +262,6 @@ export function SiteFooter({ settings }: { settings: PublicSiteSettings }) {
               <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
               Open Google Maps
             </a>
-            <a
-              href={settings.googleReviewUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-full border border-ivory/25 px-4 py-2 text-xs font-bold text-ivory transition hover:border-brass-light hover:text-brass-light"
-            >
-              Leave Google Review
-            </a>
           </div>
         </div>
       </div>

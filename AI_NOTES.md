@@ -31,6 +31,10 @@
 - Added `src/components/GalleryGridClient.tsx` + `src/app/gallery/page.tsx` — compact 2-column mobile / 3-column desktop grid, category filters (`All | Thalis & Curries | Breads & Handi | Dining Hall | Videos`), keyboard-navigable lightbox modal, and direct Google Maps Photos button.
 - Added `/gallery` to `SiteShell.tsx` nav and `src/app/sitemap.ts`.
 
+## Review Removal & Signature Carousel Update (Pass 4)
+- Removed `src/components/GoogleReviewCard.tsx`, the Guest Reviews / Google Maps Review section from `/` and `/contact`, and the "Leave Google Review" footer link (regular Google Maps location embed & Directions link kept).
+- Removed the Play/Pause button from `SignatureCarousel.tsx`; auto-sliding runs continuously and pauses only on user interaction (hover/touch/pointer/focus), resuming when released.
+
 ## Key Files
 - `wrangler.jsonc` & `open-next.config.ts` — Cloudflare Workers + D1 + static assets + observability/traces enabled.
 - `migrations/0001_init.sql` — D1/SQLite DDL schema matching `prisma/schema.prisma`.

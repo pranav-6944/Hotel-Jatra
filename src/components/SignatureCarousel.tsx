@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronLeft, ChevronRight, Flame, Pause, Play } from "lucide-react";
+import { ChevronLeft, ChevronRight, Flame } from "lucide-react";
 import { formatINR } from "@/lib/whatsapp";
 
 export interface ShowcaseDish {
@@ -37,6 +37,11 @@ export function SignatureCarousel({ dishes }: { dishes: ShowcaseDish[] }) {
       className="relative overflow-hidden rounded-3xl border border-border-warm bg-espresso text-ivory shadow-2xl"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
+      onTouchStart={() => setPaused(true)}
+      onTouchEnd={() => setPaused(false)}
+      onTouchCancel={() => setPaused(false)}
+      onPointerDown={() => setPaused(true)}
+      onPointerUp={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
     >
@@ -55,14 +60,6 @@ export function SignatureCarousel({ dishes }: { dishes: ShowcaseDish[] }) {
             <span className="inline-flex items-center gap-2 rounded-full border border-brass-light/40 bg-brass-light/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-brass-light">
               Chef&apos;s Signature · {index + 1} / {count}
             </span>
-            <button
-              type="button"
-              onClick={() => setPaused((p) => !p)}
-              aria-label={paused ? "Resume carousel" : "Pause carousel"}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-ivory/25 text-ivory hover:border-brass-light hover:text-brass-light"
-            >
-              {paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
-            </button>
           </div>
 
           <AnimatePresence mode="wait">

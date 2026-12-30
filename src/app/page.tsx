@@ -7,7 +7,6 @@ import { GalleryCarousel } from "@/components/GalleryCarousel";
 import { HeroParallax } from "@/components/HeroParallax";
 import { Reveal } from "@/components/MotionProvider";
 import { SignatureCarousel } from "@/components/SignatureCarousel";
-import { GoogleReviewCard } from "@/components/GoogleReviewCard";
 import { MobileStickyBar, SiteFooter, SiteHeader, WhatsAppFab } from "@/components/SiteShell";
 
 export const dynamic = "force-dynamic";
@@ -228,22 +227,6 @@ export default async function HomePage() {
                   Order Home Delivery
                 </a>
               </div>
-            </Reveal>
-          </div>
-        </section>
-
-        <section className="py-16 sm:py-24">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <Reveal>
-              <div className="mb-8">
-                <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-crimson">
-                  Guest Reviews &amp; Ratings
-                </p>
-                <h2 className="mt-1 font-display text-3xl font-bold text-ink sm:text-4xl">
-                  Loved by Nighoj Families — Share Your Review
-                </h2>
-              </div>
-              <GoogleReviewCard settings={settings} />
             </Reveal>
           </div>
         </section>

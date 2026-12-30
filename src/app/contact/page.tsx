@@ -1,7 +1,6 @@
 import { Clock, MapPin, MessageCircle, Phone, Truck, User } from "lucide-react";
 import { getPublicSettings } from "@/lib/reservations-service";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
-import { GoogleReviewCard } from "@/components/GoogleReviewCard";
 import { MobileStickyBar, SiteFooter, SiteHeader, WhatsAppFab } from "@/components/SiteShell";
 
 export const dynamic = "force-dynamic";
@@ -108,13 +107,6 @@ export default async function ContactPage() {
             </div>
           </div>
         </div>
-
-        <section className="mt-16">
-          <h2 className="mb-6 font-display text-3xl font-bold text-ink">
-            Write a Google Review for Hotel Jatra
-          </h2>
-          <GoogleReviewCard settings={settings} />
-        </section>
       </main>
       <SiteFooter settings={settings} />
       <WhatsAppFab settings={settings} />
