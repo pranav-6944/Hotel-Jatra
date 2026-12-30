@@ -34,6 +34,7 @@ const NAV_ITEMS = [
   { href: "/", label: "Home" },
   { href: "/menu", label: "Menu Card" },
   { href: "/book", label: "Live Table Booking" },
+  { href: "/gallery", label: "Gallery" },
   { href: "/about", label: "About Us" },
   { href: "/contact", label: "Contact & Map" },
 ];

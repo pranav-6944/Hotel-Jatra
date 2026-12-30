@@ -2,8 +2,8 @@
 
 ## Architecture & Live Deployment
 - **Root:** `C:\Users\prana_b2roblq\Downloads\Main Projects\Hotel-Jatra-App`
-- **GitHub Repo:** `https://github.com/pranav-6944/Hotel-Jatra` (`main`, commit `922c413`)
-- **Live Cloudflare Worker URL:** `https://hotel-jatra.pranavlamkhade21.workers.dev` (Version `f4b400ee-3718-4910-b36a-4034fba95a7f`, 1090.17 KiB gzipped, 97ms startup)
+- **GitHub Repo:** `https://github.com/pranav-6944/Hotel-Jatra` (`main`, commit `023af1b`)
+- **Live Cloudflare Worker URL:** `https://hotel-jatra.pranavlamkhade21.workers.dev` (Version `7f0bb528-c803-4275-8c07-186ddc98e195`, 1136.88 KiB gzipped, 87ms startup)
 - **Cloudflare D1 Database:** `hotel-jatra-db` (`b9071bdd-b049-4368-b7af-c9ab507d20e4`, binding `DB`) — seeded with 6 categories, 21 dishes, 13 dining tables, 1 settings row, and 1 owner account.
 - **Previous static backup:** `C:\Users\prana_b2roblq\Downloads\Main Projects\Hotel-Jatra` (~1.09 MB, untouched).
 - **Stack:** Next.js 15 App Router, React 19, TypeScript (`strict: true`), Tailwind CSS v4, Framer Motion 12, Lucide icons, Zod, `@opennextjs/cloudflare` 1.21.2, native Cloudflare D1 SQL (`src/lib/d1.ts`, zero Prisma WASM in Worker bundle). `prisma/schema.prisma` + `migrations/0001_init.sql` kept as schema source of truth.
@@ -24,6 +24,12 @@
 - Added `GET /api/admin/export` (auth-gated, formula-injection-safe UTF-8 BOM Excel CSV) + live booking KPI cards in `/admin`.
 - Added `cleanupOldReservations(7)` inside `reservations-service.ts` to auto-delete finished (`COMPLETED`, `CANCELLED`, `NO_SHOW`) bookings older than 7 days.
 - D1 Free Tier exact limits verified from `developers.cloudflare.com`: 5M rows read/day, 100k rows written/day, 500 MB per DB (5 GB total across 10 DBs).
+
+## Gallery Carousel & `/gallery` Page (Pass 3)
+- Added `src/lib/gallery-data.ts` (7 locally bundled curated photos + editable `GALLERY_VIDEOS` slot for YouTube/MP4 clips; added `biryani-handi.jpg`, `thali-overhead.jpg`, `curry-spread.jpg`, `naan-platter.jpg` from Pexels, all visually verified).
+- Added `src/components/GalleryCarousel.tsx` — smooth infinite auto-scroll carousel placed directly above the FAQ section on `/` (5 featured images, pause/play/prev/next controls, reduced-motion safe, links to `/gallery` and Google Maps photos).
+- Added `src/components/GalleryGridClient.tsx` + `src/app/gallery/page.tsx` — compact 2-column mobile / 3-column desktop grid, category filters (`All | Thalis & Curries | Breads & Handi | Dining Hall | Videos`), keyboard-navigable lightbox modal, and direct Google Maps Photos button.
+- Added `/gallery` to `SiteShell.tsx` nav and `src/app/sitemap.ts`.
 
 ## Key Files
 - `wrangler.jsonc` & `open-next.config.ts` — Cloudflare Workers + D1 + static assets + observability/traces enabled.

@@ -2,6 +2,8 @@ import Link from "next/link";
 import { ArrowRight, CalendarCheck, Flame, MapPin, Truck, Users } from "lucide-react";
 import { getLiveFloorStatus, getMenuCatalog, getPublicSettings } from "@/lib/reservations-service";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
+import { GALLERY_PHOTOS } from "@/lib/gallery-data";
+import { GalleryCarousel } from "@/components/GalleryCarousel";
 import { HeroParallax } from "@/components/HeroParallax";
 import { Reveal } from "@/components/MotionProvider";
 import { SignatureCarousel } from "@/components/SignatureCarousel";
@@ -245,6 +247,12 @@ export default async function HomePage() {
             </Reveal>
           </div>
         </section>
+
+        {/* Auto-Scroll Gallery Carousel directly above FAQ */}
+        <GalleryCarousel
+          photos={GALLERY_PHOTOS.filter((p) => p.featuredInCarousel)}
+          googleMapsUrl={settings.googleMapsUrl}
+        />
 
         <section className="bg-sand py-14">
           <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
