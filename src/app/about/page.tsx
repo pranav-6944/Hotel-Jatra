@@ -1,9 +1,17 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Compass, Flame, HeartHandshake, Sparkles } from "lucide-react";
 import { getPublicSettings } from "@/lib/reservations-service";
 import { MobileStickyBar, SiteFooter, SiteHeader, WhatsAppFab } from "@/components/SiteShell";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "About Us",
+  description:
+    "Learn about Hotel Jatra (हॉटेल जत्रा) on Parner Road (MH SH 51), Nighoj — authentic Maharashtrian thalis, family dining, and warm hospitality near Ranjankhalge.",
+  alternates: { canonical: "/about" },
+};
 
 export default async function AboutPage() {
   const settings = await getPublicSettings();

@@ -9,6 +9,7 @@ export const metadata = {
   title: "Photos & Videos Gallery",
   description:
     "Explore Hotel Jatra Nighoj food photos, thalis, family dining ambience, and kitchen reels.",
+  alternates: { canonical: "/gallery" },
 };
 
 export default async function GalleryPage() {

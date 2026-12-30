@@ -6,6 +6,7 @@ export const dynamic = "force-dynamic";
 export const metadata = {
   title: "Terms & Conditions",
   description: "Booking rules, dining policies, and terms of use for Hotel Jatra, Nighoj.",
+  alternates: { canonical: "/terms" },
 };
 
 export default async function TermsPage() {

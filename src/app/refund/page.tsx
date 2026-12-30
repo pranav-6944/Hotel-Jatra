@@ -7,6 +7,7 @@ export const dynamic = "force-dynamic";
 export const metadata = {
   title: "Cancellation & Refund Policy",
   description: "Free table booking cancellation and home delivery order policy for Hotel Jatra, Nighoj.",
+  alternates: { canonical: "/refund" },
 };
 
 export default async function RefundPage() {

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -23,6 +24,13 @@ import { SignatureCarousel } from "@/components/SignatureCarousel";
 import { MobileStickyBar, SiteFooter, SiteHeader, WhatsAppFab } from "@/components/SiteShell";
 
 export const dynamic = "force-dynamic";
+
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL ?? "https://hotel-jatra.pranavlamkhade21.workers.dev";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 export default async function HomePage() {
   const [settings, floor, catalog] = await Promise.all([
@@ -119,12 +127,35 @@ export default async function HomePage() {
     "@context": "https://schema.org",
     "@graph": [
       {
+        "@type": "WebSite",
+        "@id": `${SITE_URL}/#website`,
+        url: SITE_URL,
+        name: `${settings.name} (${settings.marathiName})`,
+        inLanguage: ["en-IN", "mr-IN"],
+      },
+      {
         "@type": "Restaurant",
+        "@id": `${SITE_URL}/#restaurant`,
         name: settings.name,
         alternateName: settings.marathiName,
+        description:
+          "Authentic Maharashtrian family restaurant and thali house near Molika Devi College, Parner Road (MH SH 51), Nighoj, Ahilyanagar.",
+        image: [
+          `${SITE_URL}/images/hero-feast.jpg`,
+          `${SITE_URL}/images/thali-overhead.jpg`,
+          `${SITE_URL}/images/family-dining.jpg`,
+        ],
         servesCuisine: ["Maharashtrian", "Indian", "Family Dining"],
         priceRange: "₹₹",
+        currenciesAccepted: "INR",
+        paymentAccepted: "Cash, UPI",
         telephone: settings.phoneTel,
+        hasMenu: `${SITE_URL}/menu`,
+        hasMap: settings.googleMapsUrl,
+        areaServed: [
+          { "@type": "City", name: "Nighoj" },
+          { "@type": "AdministrativeArea", name: "Parner, Ahilyanagar, Maharashtra" },
+        ],
         address: {
           "@type": "PostalAddress",
           streetAddress: settings.addressLine1,
@@ -137,8 +168,26 @@ export default async function HomePage() {
           ratingValue: settings.rating,
           reviewCount: settings.reviewCount.replace(/\D/g, "") || "400",
         },
-        url: "https://hotel-jatra.pranavlamkhade21.workers.dev",
+        url: SITE_URL,
         acceptsReservations: "True",
+        potentialAction: [
+          {
+            "@type": "ReserveAction",
+            target: {
+              "@type": "EntryPoint",
+              urlTemplate: `${SITE_URL}/book`,
+            },
+            result: { "@type": "FoodEstablishmentReservation", name: "Reserve a Table" },
+          },
+          {
+            "@type": "OrderAction",
+            target: {
+              "@type": "EntryPoint",
+              urlTemplate: `${SITE_URL}/menu?view=grid`,
+            },
+            deliveryMethod: ["http://purl.org/goodrelations/v1#DeliveryModeOwnFleet"],
+          },
+        ],
       },
       {
         "@type": "FAQPage",
@@ -155,7 +204,9 @@ export default async function HomePage() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+        }}
       />
       <SiteHeader settings={settings} />
       <main>

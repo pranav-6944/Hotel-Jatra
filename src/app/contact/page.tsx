@@ -1,9 +1,17 @@
+import type { Metadata } from "next";
 import { Clock, MapPin, MessageCircle, Phone, Truck, User } from "lucide-react";
 import { getPublicSettings } from "@/lib/reservations-service";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { MobileStickyBar, SiteFooter, SiteHeader, WhatsAppFab } from "@/components/SiteShell";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Contact & Directions",
+  description:
+    "Phone, WhatsApp home delivery desk, opening hours, and Google Maps directions for Hotel Jatra near Molika Devi College, Parner Road (SH 51), Nighoj.",
+  alternates: { canonical: "/contact" },
+};
 
 export default async function ContactPage() {
   const settings = await getPublicSettings();

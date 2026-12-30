@@ -1,0 +1,26 @@
+# Hotel Jatra (हॉटेल जत्रा), Nighoj
+
+> Family Restaurant & Authentic Maharashtrian Thali House on Parner Road (MH SH 51), near Molika Devi College, Nighoj, Tal. Parner, Dist. Ahilyanagar, Maharashtra, India.
+
+## Key Facts
+- **Name:** Hotel Jatra (हॉटेल जत्रा)
+- **Cuisine:** Authentic Maharashtrian Thalis (Special Mutton Thali, Gavran Chicken Thali, Pithla Bhakri), Pure-Veg Family Dishes, Kala Masala Curries, Solkadhi
+- **Address:** Near Molika Devi College, Parner Road (MH SH 51), Nighoj, Tal. Parner, Dist. Ahilyanagar, Maharashtra
+- **Hours:** Open daily till midnight (12:00 AM IST)
+- **Phone / WhatsApp:** +91 88055 67456 (directory-listed; confirm active desk number directly)
+- **Nearby Landmarks:** Nighoj Ranjankhalge (Natural Potholes), Malganga Devi Temple, Molika Devi College
+- **Price Range:** ₹₹ (Sample menu rates displayed online pending owner confirmation)
+- **Booking Policy:** Free online table reservation — zero login required, rolling 24-hour advance window, 1 active booking per mobile number, 90-minute dining slot, 20-minute arrival grace period.
+
+## Public Pages
+- [Home](https://hotel-jatra.pranavlamkhade21.workers.dev/): Live empty table counts, signature thalis, testimonials, photo carousel, traveler FAQ, Nighoj pit-stop guide, and map directions.
+- [Menu Book & Home Delivery Checkout](https://hotel-jatra.pranavlamkhade21.workers.dev/menu): Printed-style 3D flipbook menu card (`/menu`) and searchable card grid (`/menu?view=grid`) with WhatsApp Home Delivery / Takeaway checkout.
+- [Live Table Booking](https://hotel-jatra.pranavlamkhade21.workers.dev/book): Interactive floor plan showing empty/occupied/reserved tables across AC, Main Hall, Garden, and Celebration zones — instant booking without creating an account.
+- [Gallery](https://hotel-jatra.pranavlamkhade21.workers.dev/gallery): Food, thali, and dining ambience snapshots.
+- [About](https://hotel-jatra.pranavlamkhade21.workers.dev/about): Restaurant background and family hospitality on Parner Road (SH 51).
+- [Contact & Directions](https://hotel-jatra.pranavlamkhade21.workers.dev/contact): Phone, WhatsApp delivery link, hours, and Google Maps embed.
+
+## Policies
+- [Terms & Conditions](https://hotel-jatra.pranavlamkhade21.workers.dev/terms)
+- [Privacy Policy](https://hotel-jatra.pranavlamkhade21.workers.dev/privacy)
+- [Cancellation & Refund Policy](https://hotel-jatra.pranavlamkhade21.workers.dev/refund)

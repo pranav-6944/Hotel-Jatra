@@ -6,6 +6,7 @@ export const dynamic = "force-dynamic";
 export const metadata = {
   title: "Privacy Policy",
   description: "How Hotel Jatra handles guest booking phone numbers, retention, and data security.",
+  alternates: { canonical: "/privacy" },
 };
 
 export default async function PrivacyPage() {

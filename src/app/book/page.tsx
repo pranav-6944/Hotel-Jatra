@@ -1,8 +1,16 @@
+import type { Metadata } from "next";
 import { getLiveFloorStatus, getPublicSettings } from "@/lib/reservations-service";
 import { LiveFloorPlanBooking } from "@/components/LiveFloorPlanBooking";
 import { MobileStickyBar, SiteFooter, SiteHeader, WhatsAppFab } from "@/components/SiteShell";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Live Table Booking (No Login)",
+  description:
+    "Check live empty tables and book a family table at Hotel Jatra, Nighoj within the next 24 hours — instant zero-login reservation confirmed via WhatsApp.",
+  alternates: { canonical: "/book" },
+};
 
 export default async function BookPage() {
   const [settings, floor] = await Promise.all([
