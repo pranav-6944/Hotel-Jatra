@@ -59,27 +59,37 @@ export function GalleryGridClient({
         </a>
       </div>
 
-      {/* Filter Pills — single scrollable row on mobile */}
+      {/* Filter Pills — single scrollable row on mobile with gliding indicator */}
       <div className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap" role="tablist" aria-label="Gallery filter">
-        {FILTERS.map((f) => (
-          <button
-            key={f}
-            type="button"
-            role="tab"
-            aria-selected={filter === f}
-            onClick={() => {
-              setFilter(f);
-              setActiveIndex(null);
-            }}
-            className={`min-h-9 shrink-0 rounded-full border px-4 text-xs font-bold transition sm:text-sm ${
-              filter === f
-                ? "border-espresso bg-espresso text-brass-light"
-                : "border-border-warm bg-card text-ink-muted hover:border-crimson hover:text-crimson"
-            }`}
-          >
-            {f}
-          </button>
-        ))}
+        {FILTERS.map((f) => {
+          const selected = filter === f;
+          return (
+            <button
+              key={f}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              onClick={() => {
+                setFilter(f);
+                setActiveIndex(null);
+              }}
+              className={`relative min-h-9 shrink-0 rounded-full border px-4 text-xs font-bold transition-colors sm:text-sm ${
+                selected
+                  ? "border-espresso text-brass-light"
+                  : "border-border-warm bg-card text-ink-muted hover:border-crimson hover:text-crimson"
+              }`}
+            >
+              {selected && (
+                <motion.span
+                  layoutId="galleryCatPill"
+                  transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                  className="absolute inset-0 -z-0 rounded-full bg-espresso"
+                />
+              )}
+              <span className="relative z-10">{f}</span>
+            </button>
+          );
+        })}
       </div>
 
       {/* Compact 2-column mobile / 3-column desktop Photo Grid */}

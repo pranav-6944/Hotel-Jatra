@@ -13,6 +13,7 @@ import {
   Utensils,
 } from "lucide-react";
 import { buildWhatsAppUrl, formatINR } from "@/lib/whatsapp";
+import { HoldToConfirmButton } from "./MotionPrimitives";
 
 interface AdminReservation {
   id: string;
@@ -210,7 +211,6 @@ export function AdminDashboardClient({
   }
 
   async function deleteDish(item: AdminMenuItem) {
-    if (!window.confirm(`Remove "${item.name}" from the live menu?`)) return;
     const res = await fetch(`/api/admin/menu/${item.id}`, { method: "DELETE" });
     if (res.ok) {
       flash(`Removed ${item.name}.`);
@@ -619,13 +619,12 @@ export function AdminDashboardClient({
                     >
                       {m.isAvailable ? "Available" : "Sold Out"}
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => deleteDish(m)}
+                    <HoldToConfirmButton
+                      onConfirm={() => void deleteDish(m)}
+                      label="Hold to Delete"
+                      holdingLabel="Keep holding..."
                       className="rounded-full border border-red-200 px-3 py-1 text-xs font-bold text-red-700 hover:bg-red-50"
-                    >
-                      Delete
-                    </button>
+                    />
                   </div>
                 </div>
               ))}

@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import type { LiveTableStatus } from "@/lib/booking-rules";
+import { ButtonToProgress, SkeletonGrid } from "./MotionPrimitives";
 
 interface FloorTable {
   id: number;
@@ -342,9 +343,11 @@ export function LiveFloorPlanBooking({ initialData }: { initialData: Availabilit
         )}
       </AnimatePresence>
 
-      {/* Interactive Floor Map Zones */}
+      {/* Interactive Floor Map Zones with smooth skeleton handoff while refreshing */}
       <div className="space-y-6">
-        {zones.map(([zoneName, zoneTables]) => (
+        {loading && floor.tables.length === 0 ? (
+          <SkeletonGrid count={8} />
+        ) : zones.map(([zoneName, zoneTables]) => (
           <div key={zoneName} className="rounded-3xl border border-border-warm bg-card p-5 shadow-sm sm:p-6">
             <div className="mb-4 flex items-center justify-between gap-2 border-b border-border-warm pb-3">
               <h3 className="font-display text-xl font-bold text-ink">{zoneName}</h3>
@@ -546,13 +549,12 @@ export function LiveFloorPlanBooking({ initialData }: { initialData: Availabilit
                 )}
 
                 <div className="flex flex-wrap gap-3 pt-1">
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full bg-crimson px-5 text-sm font-bold text-white transition hover:bg-crimson-hover disabled:opacity-60"
-                  >
-                    {submitting ? "Locking Table..." : "Confirm Table Now (No Login)"}
-                  </button>
+                  <ButtonToProgress
+                    busy={submitting}
+                    idleLabel="Confirm Table Now (No Login)"
+                    busyLabel="Locking Table..."
+                    className="flex-1"
+                  />
                   <button
                     type="button"
                     onClick={() => setSelectedTable(null)}

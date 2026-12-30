@@ -40,6 +40,19 @@
 - Root causes: remote D1 round-trips on every click + unthrottled expiry/cleanup `DELETE` queries on every `/` and `/book` hit + missing `loading.tsx` + no Smart Placement.
 - Fixes: 60s per-isolate cache for `getPublicSettings()` & `getMenuCatalog()` (invalidated immediately on admin mutations), throttled `releaseExpiredReservations()` (30s) & `cleanupOldReservations()` (6h) with `force=true` on booking `POST`, `src/app/loading.tsx` instant indicator, explicit `prefetch={true}` on nav links, and `"placement": { "mode": "smart" }` in `wrangler.jsonc`.
 
+## 10 Micro-Interactions (Pass 6)
+- Added `src/components/MotionPrimitives.tsx` (zero extra deps, uses existing `framer-motion@12` + `MotionConfig reducedMotion="user"`):
+  1. `MagneticButton` (Hero primary CTA)
+  2. `SearchExpand` (`/menu` expanding search pill)
+  3. `ToggleSquash` (`/menu` Veg Only elastic switch)
+  4. `LiquidHeartButton` (`/menu` favorites persisted in `localStorage`)
+  5. `HoldToConfirmButton` (`/booking/[ref]` Cancel Booking & `/admin` Delete Dish)
+  6. `ButtonToProgress` (`/book` submit morphing shimmer loader)
+  7. `VelocityTiltCard` (`/menu` clamped ±3.5° 3D card tilt on mouse hover)
+  8. `SkeletonGrid` (`loading.tsx` & `/book` skeleton handoff)
+  9. `layoutId` Tab Pill Glide (`/menu` `menuCatPill` & `/gallery` `galleryCatPill`)
+  10. Origin-Aware Mobile Menu (`transformOrigin: "top right"` spring popover in `SiteShell.tsx`)
+
 ## Key Files
 - `wrangler.jsonc` & `open-next.config.ts` — Cloudflare Workers + D1 + static assets + observability/traces enabled.
 - `migrations/0001_init.sql` — D1/SQLite DDL schema matching `prisma/schema.prisma`.

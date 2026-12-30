@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, Clock, MessageCircle, XCircle } from "lucide-react";
+import { CheckCircle2, Clock, MessageCircle } from "lucide-react";
+import { HoldToConfirmButton } from "./MotionPrimitives";
 
 interface GuestBookingView {
   refCode: string;
@@ -132,15 +133,13 @@ export function BookingTrackerClient({
               <MessageCircle className="h-4 w-4" aria-hidden="true" />
               Confirm on WhatsApp
             </a>
-            <button
-              type="button"
+            <HoldToConfirmButton
               disabled={busy}
-              onClick={cancelBooking}
-              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-red-300 px-5 text-sm font-bold text-red-800 hover:bg-red-50 disabled:opacity-60"
-            >
-              <XCircle className="h-4 w-4" aria-hidden="true" />
-              {busy ? "Cancelling..." : "Cancel & Free Table"}
-            </button>
+              onConfirm={() => void cancelBooking()}
+              label={busy ? "Cancelling..." : "Hold to Cancel & Free Table"}
+              holdingLabel="Keep holding to cancel..."
+              className="inline-flex min-h-11 items-center rounded-full border border-red-300 px-5 text-sm font-bold text-red-800 hover:bg-red-50 disabled:opacity-60"
+            />
           </>
         )}
         <Link

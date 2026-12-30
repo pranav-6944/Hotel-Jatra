@@ -1,16 +1,21 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Flame,
   MessageCircle,
   Printer,
-  Search,
   ShoppingBag,
   Truck,
   X,
 } from "lucide-react";
+import {
+  LiquidHeartButton,
+  SearchExpand,
+  ToggleSquash,
+  VelocityTiltCard,
+} from "./MotionPrimitives";
 import { buildWhatsAppUrl, formatINR, formatOrderBagMessage } from "@/lib/whatsapp";
 import type { PublicSiteSettings } from "./SiteShell";
 
@@ -52,6 +57,28 @@ export function MenuCatalogClient({
   const [orderType, setOrderType] = useState<"Home Delivery" | "Takeaway / Parcel" | "Dine-In Pre-Order">("Home Delivery");
   const [deliveryAddress, setDeliveryAddress] = useState("");
   const [guestPhone, setGuestPhone] = useState("");
+  const [favorites, setFavorites] = useState<number[]>([]);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("hj_fav_dishes");
+      if (saved) setFavorites(JSON.parse(saved) as number[]);
+    } catch {
+      // Ignore storage errors on restricted browsers
+    }
+  }, []);
+
+  function toggleFavorite(id: number) {
+    setFavorites((prev) => {
+      const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
+      try {
+        localStorage.setItem("hj_fav_dishes", JSON.stringify(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  }
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -132,43 +159,43 @@ export function MenuCatalogClient({
       {/* Filters */}
       <div className="no-print space-y-3">
         <div className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0" role="tablist" aria-label="Menu categories">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeCat === "all"}
-            onClick={() => setActiveCat("all")}
-            className={`min-h-9 shrink-0 rounded-full border px-3.5 text-xs font-bold transition sm:min-h-10 sm:px-4 sm:text-sm ${
-              activeCat === "all"
-                ? "border-espresso bg-espresso text-brass-light"
-                : "border-border-warm bg-card text-ink-muted hover:border-crimson hover:text-crimson"
-            }`}
-          >
-            All Dishes
-          </button>
-          {categories.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              role="tab"
-              aria-selected={activeCat === c.slug}
-              onClick={() => setActiveCat(c.slug)}
-              className={`min-h-9 shrink-0 rounded-full border px-3.5 text-xs font-bold transition sm:min-h-10 sm:px-4 sm:text-sm ${
-                activeCat === c.slug
-                  ? "border-espresso bg-espresso text-brass-light"
-                  : "border-border-warm bg-card text-ink-muted hover:border-crimson hover:text-crimson"
-              }`}
-            >
-              {c.name}
-            </button>
-          ))}
+          {[{ id: "all", slug: "all", name: "All Dishes" }, ...categories].map((c) => {
+            const selected = activeCat === c.slug;
+            return (
+              <button
+                key={c.slug}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                onClick={() => setActiveCat(c.slug)}
+                className={`relative min-h-9 shrink-0 rounded-full border px-3.5 text-xs font-bold transition-colors sm:min-h-10 sm:px-4 sm:text-sm ${
+                  selected
+                    ? "border-espresso text-brass-light"
+                    : "border-border-warm bg-card text-ink-muted hover:border-crimson hover:text-crimson"
+                }`}
+              >
+                {selected && (
+                  <motion.span
+                    layoutId="menuCatPill"
+                    transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                    className="absolute inset-0 -z-0 rounded-full bg-espresso"
+                  />
+                )}
+                <span className="relative z-10">{c.name}</span>
+              </button>
+            );
+          })}
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <ToggleSquash
+              checked={diet === "veg"}
+              onChange={(on) => setDiet(on ? "veg" : "all")}
+              label="Veg Only"
+            />
             {(
               [
-                { id: "all", label: "All" },
-                { id: "veg", label: "Veg Only" },
                 { id: "nonveg", label: "Non-Veg" },
                 { id: "signature", label: "Chef Specials" },
               ] as const
@@ -177,7 +204,7 @@ export function MenuCatalogClient({
                 key={f.id}
                 type="button"
                 aria-pressed={diet === f.id}
-                onClick={() => setDiet(f.id)}
+                onClick={() => setDiet(diet === f.id ? "all" : f.id)}
                 className={`min-h-9 rounded-full border px-3.5 text-xs font-bold transition ${
                   diet === f.id
                     ? "border-brass bg-brass-soft text-ink"
@@ -189,20 +216,12 @@ export function MenuCatalogClient({
             ))}
           </div>
 
-          <div className="relative w-full sm:w-72">
-            <label htmlFor="menuSearch" className="sr-only">
-              Search dishes
-            </label>
-            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-ink-muted" />
-            <input
-              id="menuSearch"
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search thali, bhakri, paneer..."
-              className="min-h-10 w-full rounded-full border border-border-warm bg-card pl-9 pr-4 text-sm focus:border-crimson focus:outline-none"
-            />
-          </div>
+          <SearchExpand
+            id="menuSearch"
+            value={query}
+            onChange={setQuery}
+            placeholder="Search thali, bhakri..."
+          />
         </div>
       </div>
 
@@ -211,31 +230,41 @@ export function MenuCatalogClient({
         {filtered.map((item) => {
           const qty = bag.get(item.id) ?? 0;
           return (
-            <motion.article
-              layout
-              key={item.id}
-              className="flex flex-col justify-between gap-2.5 rounded-2xl border border-border-warm bg-card p-3 shadow-sm transition hover:border-brass hover:shadow-md sm:gap-4 sm:p-5"
-            >
-              <div>
-                <div className="flex items-center justify-between gap-1.5">
-                  <div className="inline-flex items-center gap-1.5">
-                    <span
-                      className={`fssai-mark ${item.dietType === "veg" ? "text-veg" : "text-crimson"}`}
-                      title={item.dietType === "veg" ? "Vegetarian" : "Non-Vegetarian"}
-                    />
-                    {item.isSignature && (
-                      <span className="hidden rounded-full bg-brass-soft px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#6d4506] sm:inline">
-                        Special
+            <VelocityTiltCard key={item.id} className="h-full">
+              <motion.article
+                layout
+                className="flex h-full flex-col justify-between gap-2.5 rounded-2xl border border-border-warm bg-card p-3 shadow-sm transition hover:border-brass hover:shadow-md sm:gap-4 sm:p-5"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-1.5">
+                    <div className="inline-flex items-center gap-1.5">
+                      <span
+                        className={`fssai-mark ${item.dietType === "veg" ? "text-veg" : "text-crimson"}`}
+                        title={item.dietType === "veg" ? "Vegetarian" : "Non-Vegetarian"}
+                      />
+                      {item.isSignature && (
+                        <span className="hidden rounded-full bg-brass-soft px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#6d4506] sm:inline">
+                          Special
+                        </span>
+                      )}
+                    </div>
+                    <div className="inline-flex items-center gap-1">
+                      {item.spiceLevel > 0 && (
+                        <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-crimson sm:text-xs">
+                          <Flame className="h-3 w-3 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
+                          {item.spiceLevel === 3 ? "Hot" : item.spiceLevel === 2 ? "Med" : "Mild"}
+                        </span>
+                      )}
+                      <span className="no-print">
+                        <LiquidHeartButton
+                          dishId={item.id}
+                          name={item.name}
+                          active={favorites.includes(item.id)}
+                          onToggle={toggleFavorite}
+                        />
                       </span>
-                    )}
+                    </div>
                   </div>
-                  {item.spiceLevel > 0 && (
-                    <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-crimson sm:text-xs">
-                      <Flame className="h-3 w-3 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
-                      {item.spiceLevel === 3 ? "Hot" : item.spiceLevel === 2 ? "Med" : "Mild"}
-                    </span>
-                  )}
-                </div>
                 <h3 className="mt-2 font-display text-sm font-bold leading-snug text-ink sm:mt-3 sm:text-xl">
                   {item.name}
                 </h3>
@@ -283,7 +312,8 @@ export function MenuCatalogClient({
                   </button>
                 )}
               </div>
-            </motion.article>
+              </motion.article>
+            </VelocityTiltCard>
           );
         })}
       </div>

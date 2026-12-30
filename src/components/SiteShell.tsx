@@ -103,10 +103,11 @@ export function SiteHeader({ settings }: { settings: PublicSiteSettings }) {
       <AnimatePresence>
         {open && (
           <motion.nav
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.25 }}
+            initial={{ opacity: 0, scale: 0.94, y: -6 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: -6 }}
+            transition={{ type: "spring", stiffness: 380, damping: 28 }}
+            style={{ transformOrigin: "top right" }}
             aria-label="Mobile"
             className="overflow-hidden border-t border-brass-light/20 bg-espresso-soft lg:hidden"
           >

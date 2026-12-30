@@ -5,6 +5,7 @@ import Link from "next/link";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { CalendarCheck, MessageCircle, Star, Truck, UtensilsCrossed } from "lucide-react";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
+import { MagneticButton } from "./MotionPrimitives";
 import type { PublicSiteSettings } from "./SiteShell";
 
 export function HeroParallax({ settings }: { settings: PublicSiteSettings }) {
@@ -89,13 +90,15 @@ export function HeroParallax({ settings }: { settings: PublicSiteSettings }) {
           </p>
 
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link
-              href="/book"
-              className="inline-flex min-h-12 items-center gap-2 rounded-full bg-brass-light px-6 text-sm font-bold text-espresso shadow-lg transition hover:-translate-y-0.5 hover:bg-[#f2ca7d]"
-            >
-              <CalendarCheck className="h-4 w-4" aria-hidden="true" />
-              Book Live Table (No Login)
-            </Link>
+            <MagneticButton>
+              <Link
+                href="/book"
+                className="inline-flex min-h-12 items-center gap-2 rounded-full bg-brass-light px-6 text-sm font-bold text-espresso shadow-lg transition hover:-translate-y-0.5 hover:bg-[#f2ca7d]"
+              >
+                <CalendarCheck className="h-4 w-4" aria-hidden="true" />
+                Book Live Table (No Login)
+              </Link>
+            </MagneticButton>
             <Link
               href="/menu"
               className="inline-flex min-h-12 items-center gap-2 rounded-full bg-crimson px-6 text-sm font-bold text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-crimson-hover"
