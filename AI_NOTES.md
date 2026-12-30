@@ -3,7 +3,7 @@
 ## Architecture & Live Deployment
 - **Root:** `C:\Users\prana_b2roblq\Downloads\Main Projects\Hotel-Jatra-App`
 - **GitHub Repo:** `https://github.com/pranav-6944/Hotel-Jatra` (`main`)
-- **Live Cloudflare Worker URL:** `https://hotel-jatra.pranavlamkhade21.workers.dev` (Version `1e9fc871-2681-409b-b9d1-3639db3df8e3`, 1181.73 KiB gzipped, 162ms startup)
+- **Live Cloudflare Worker URL:** `https://hotel-jatra.pranavlamkhade21.workers.dev` (Version `bf4f31f7-fdf2-4899-b682-62939d32d931`, 1178.38 KiB gzipped, 98ms startup)
 - **Cloudflare D1 Database:** `hotel-jatra-db` (`b9071bdd-b049-4368-b7af-c9ab507d20e4`, binding `DB`) — seeded with 6 categories, 21 dishes, 13 dining tables, 1 settings row, and 1 owner account.
 - **Previous static backup:** `C:\Users\prana_b2roblq\Downloads\Main Projects\Hotel-Jatra` (~1.09 MB, untouched).
 - **Stack:** Next.js 15 App Router, React 19, TypeScript (`strict: true`), Tailwind CSS v4, Framer Motion 12, Lucide icons, Zod, `@opennextjs/cloudflare` 1.21.2, native Cloudflare D1 SQL (`src/lib/d1.ts`, zero Prisma WASM in Worker bundle). `prisma/schema.prisma` + `migrations/0001_init.sql` kept as schema source of truth.
@@ -91,6 +91,12 @@
 ## Admin Change Login Email (Pass 12)
 - Added `POST /api/admin/auth/email` (`src/app/api/admin/auth/email/route.ts`): same-origin CSRF check, auth-gated, rate-limited (6 attempts / 15m per user), Zod email validation, active-user + current-password verification, duplicate-email conflict handling (409, incl. SQLite UNIQUE race), D1 update, and signed `httpOnly` session cookie re-issue with the new email.
 - Updated `src/app/admin/page.tsx` and `src/components/AdminDashboardClient.tsx` (`Settings` tab) with a **Change Login Email** form showing the current login email and updating cleanly in place.
+
+## Owner Invite Code Management in Dashboard (Pass 13)
+- Added `migrations/0002_staff_invite.sql` (strictly additive `StaffInviteCode` single-row table storing only salted `scrypt` `codeHash`).
+- Added `GET / POST / DELETE /api/admin/invite` (`src/app/api/admin/invite/route.ts`): `OWNER`-role gated (`403` for `STAFF`), same-origin CSRF check, rate-limited, 1-click random `JATRA-XXXX-XXXX` generator or custom code (6+ chars), plaintext shown once and hashed via `scrypt`, plus one-click disable.
+- Updated `POST /api/admin/auth/register` to verify against D1 `StaffInviteCode` hash first (falling back to `OWNER_INVITE_CODE` secret if unset) and removed the leaked Cloudflare secret instruction from the error message.
+- Updated `src/app/admin/page.tsx` & `src/components/AdminDashboardClient.tsx` with the **Staff Invite Code** card (visible only to `OWNER` accounts) with `Copy Code`, `Generate New Code`, `Save Custom Code`, and `Disable Signup`.
 
 ## Key Files
 - `wrangler.jsonc` & `open-next.config.ts` — Cloudflare Workers + D1 + static assets + observability/traces enabled.

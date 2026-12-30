@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCfEnv, getD1 } from "@/lib/d1";
-import { hashPassword } from "@/lib/crypto";
+import { hashPassword, verifyPassword } from "@/lib/crypto";
 import { isSameOrigin, setAdminSessionCookie } from "@/lib/auth";
 import { checkRateLimit, clientIp } from "@/lib/rate-limit";
 
@@ -44,31 +44,52 @@ export async function POST(request: Request) {
     );
   }
 
-  // Fail closed unless OWNER_INVITE_CODE is configured as a Worker secret / env var
-  let expectedCode: string | undefined;
-  try {
-    const env = await getCfEnv();
-    expectedCode = (env as unknown as Record<string, string | undefined>).OWNER_INVITE_CODE;
-  } catch {
-    expectedCode = undefined;
-  }
-  expectedCode = expectedCode ?? process.env.OWNER_INVITE_CODE;
-
-  if (!expectedCode || expectedCode.length < 6) {
-    return NextResponse.json(
-      {
-        error:
-          "Staff signup is currently closed. Ask the owner to set OWNER_INVITE_CODE in Cloudflare secrets, or sign in with the existing owner account.",
-      },
-      { status: 403 }
-    );
-  }
-
-  if (!timingSafeMatch(parsed.data.inviteCode, expectedCode)) {
-    return NextResponse.json({ error: "Invalid owner invite code." }, { status: 403 });
-  }
-
   const db = await getD1();
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS "StaffInviteCode" (
+        "id" INTEGER NOT NULL PRIMARY KEY CHECK (id = 1),
+        "codeHash" TEXT NOT NULL,
+        "updatedBy" INTEGER NOT NULL,
+        "updatedAt" DATETIME NOT NULL
+      )`
+    )
+    .run();
+
+  // Prefer the owner's dashboard-managed salted scrypt code hash; fall back to env/secret if unset.
+  const dbInvite = await db
+    .prepare("SELECT codeHash FROM StaffInviteCode WHERE id = 1 LIMIT 1")
+    .first<{ codeHash: string }>();
+
+  if (dbInvite?.codeHash) {
+    if (!verifyPassword(parsed.data.inviteCode, dbInvite.codeHash)) {
+      return NextResponse.json({ error: "Invalid owner invite code." }, { status: 403 });
+    }
+  } else {
+    let expectedCode: string | undefined;
+    try {
+      const env = await getCfEnv();
+      expectedCode = (env as unknown as Record<string, string | undefined>).OWNER_INVITE_CODE;
+    } catch {
+      expectedCode = undefined;
+    }
+    expectedCode = expectedCode ?? process.env.OWNER_INVITE_CODE;
+
+    if (!expectedCode || expectedCode.length < 6) {
+      return NextResponse.json(
+        {
+          error:
+            "Staff signup is currently closed. Please ask the hotel owner to generate an invite code from their dashboard.",
+        },
+        { status: 403 }
+      );
+    }
+
+    if (!timingSafeMatch(parsed.data.inviteCode, expectedCode)) {
+      return NextResponse.json({ error: "Invalid owner invite code." }, { status: 403 });
+    }
+  }
+
   const email = parsed.data.email.toLowerCase();
   const exists = await db
     .prepare("SELECT id FROM AdminUser WHERE email = ? LIMIT 1")

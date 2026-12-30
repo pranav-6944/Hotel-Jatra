@@ -71,10 +71,12 @@ type TabId = "bookings" | "tables" | "menu" | "settings";
 export function AdminDashboardClient({
   staffName,
   staffEmail,
+  staffRole,
   initialSettings,
 }: {
   staffName: string;
   staffEmail: string;
+  staffRole: string;
   initialSettings: AdminSettings;
 }) {
   const router = useRouter();
@@ -100,6 +102,11 @@ export function AdminDashboardClient({
   const [emailPw, setEmailPw] = useState("");
   const [curPw, setCurPw] = useState("");
   const [newPw, setNewPw] = useState("");
+  const [inviteActive, setInviteActive] = useState(false);
+  const [inviteUpdatedAt, setInviteUpdatedAt] = useState<string | null>(null);
+  const [generatedInviteCode, setGeneratedInviteCode] = useState<string | null>(null);
+  const [customInviteCode, setCustomInviteCode] = useState("");
+  const [inviteBusy, setInviteBusy] = useState(false);
 
   const flash = (msg: string) => {
     setToast(msg);
@@ -133,10 +140,18 @@ export function AdminDashboardClient({
         setCategories(d.categories);
         if (!newDishCat && d.categories[0]) setNewDishCat(String(d.categories[0].id));
       }
+      if (staffRole === "OWNER") {
+        const resI = await fetch("/api/admin/invite", { cache: "no-store" });
+        if (resI.ok) {
+          const d = (await resI.json()) as { isActive: boolean; updatedAt: string | null };
+          setInviteActive(d.isActive);
+          setInviteUpdatedAt(d.updatedAt);
+        }
+      }
     } finally {
       setLoading(false);
     }
-  }, [router, newDishCat]);
+  }, [router, newDishCat, staffRole]);
 
   useEffect(() => {
     void refreshAll();
@@ -289,6 +304,62 @@ export function AdminDashboardClient({
       router.refresh();
     } else {
       flash(d.error ?? "Email update failed.");
+    }
+  }
+
+  async function saveInviteCode(useCustom: boolean) {
+    setInviteBusy(true);
+    try {
+      const payload = useCustom ? { customCode: customInviteCode.trim() } : {};
+      const res = await fetch("/api/admin/invite", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const d = (await res.json()) as {
+        code?: string;
+        isActive?: boolean;
+        updatedAt?: string | null;
+        error?: string;
+      };
+      if (res.ok && d.code) {
+        setInviteActive(true);
+        setInviteUpdatedAt(d.updatedAt ?? null);
+        setGeneratedInviteCode(d.code);
+        setCustomInviteCode("");
+        flash("New staff invite code is ready! Copy and share it with your staff.");
+      } else {
+        flash(d.error ?? "Could not update invite code.");
+      }
+    } finally {
+      setInviteBusy(false);
+    }
+  }
+
+  async function disableInviteCode() {
+    setInviteBusy(true);
+    try {
+      const res = await fetch("/api/admin/invite", { method: "DELETE" });
+      if (res.ok) {
+        setInviteActive(false);
+        setInviteUpdatedAt(null);
+        setGeneratedInviteCode(null);
+        flash("Staff signup closed.");
+      } else {
+        flash("Could not disable invite code.");
+      }
+    } finally {
+      setInviteBusy(false);
+    }
+  }
+
+  async function copyInviteCode() {
+    if (!generatedInviteCode) return;
+    try {
+      await navigator.clipboard.writeText(generatedInviteCode);
+      flash("Invite code copied!");
+    } catch {
+      flash("Please select and copy the code manually.");
     }
   }
 
@@ -825,6 +896,105 @@ export function AdminDashboardClient({
               </button>
             </div>
           </form>
+        )}
+
+        {tab === "settings" && staffRole === "OWNER" && (
+          <div className="mt-6 max-w-3xl space-y-4 rounded-3xl border border-border-warm bg-card p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="font-display text-xl font-bold text-ink">Staff Invite Code</h2>
+                <p className="mt-0.5 text-xs text-ink-muted">
+                  Share this secret code only with trusted staff so they can create an account. Customers never need an account.
+                </p>
+              </div>
+              <span
+                className={`rounded-full px-3 py-1 text-xs font-bold ${
+                  inviteActive
+                    ? "bg-emerald-100 text-emerald-800"
+                    : "bg-slate-200 text-slate-700"
+                }`}
+              >
+                {inviteActive ? "Signup Open" : "Signup Closed"}
+              </span>
+            </div>
+
+            {inviteUpdatedAt && (
+              <p className="text-[11px] text-ink-muted">
+                Last updated: {new Date(inviteUpdatedAt).toLocaleString("en-IN")}
+              </p>
+            )}
+
+            {generatedInviteCode && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brass bg-brass-soft/60 p-4">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-crimson">
+                    Shown once — copy &amp; send now
+                  </p>
+                  <p className="mt-0.5 font-mono text-lg font-extrabold tracking-wider text-ink select-all">
+                    {generatedInviteCode}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void copyInviteCode()}
+                  className="min-h-9 rounded-full bg-espresso px-4 text-xs font-bold text-brass-light"
+                >
+                  Copy Code
+                </button>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                disabled={inviteBusy}
+                onClick={() => void saveInviteCode(false)}
+                className="min-h-10 rounded-full bg-espresso px-5 text-xs font-bold text-brass-light disabled:opacity-60"
+              >
+                {inviteActive ? "Generate New Code" : "Enable & Generate Code"}
+              </button>
+              {inviteActive && (
+                <button
+                  type="button"
+                  disabled={inviteBusy}
+                  onClick={() => void disableInviteCode()}
+                  className="min-h-10 rounded-full border border-crimson px-5 text-xs font-bold text-crimson hover:bg-crimson hover:text-white disabled:opacity-60"
+                >
+                  Disable Signup
+                </button>
+              )}
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void saveInviteCode(true);
+              }}
+              className="flex flex-wrap items-end gap-2 border-t border-dashed border-border-warm pt-4"
+            >
+              <div className="min-w-[200px] flex-1">
+                <label htmlFor="customInviteCode" className="block text-xs font-bold">
+                  Or Set Your Own Code (6+ chars)
+                </label>
+                <input
+                  id="customInviteCode"
+                  minLength={6}
+                  required
+                  value={customInviteCode}
+                  onChange={(e) => setCustomInviteCode(e.target.value)}
+                  placeholder="e.g. Jatra2027"
+                  className="mt-1 min-h-10 w-full rounded-xl border border-border-warm px-3 text-sm"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={inviteBusy}
+                className="min-h-10 rounded-full bg-crimson px-5 text-xs font-bold text-white disabled:opacity-60"
+              >
+                Save Custom Code
+              </button>
+            </form>
+          </div>
         )}
 
         {tab === "settings" && (

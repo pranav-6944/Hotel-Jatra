@@ -14,6 +14,7 @@ export default async function AdminPage() {
     <AdminDashboardClient
       staffName={session.name}
       staffEmail={session.email}
+      staffRole={session.role}
       initialSettings={settings}
     />
   );
