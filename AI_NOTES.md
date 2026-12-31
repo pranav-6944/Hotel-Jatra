@@ -3,7 +3,7 @@
 ## Architecture & Live Deployment
 - **Root:** `C:\Users\prana_b2roblq\Downloads\Main Projects\Hotel-Jatra-App`
 - **GitHub Repo:** `https://github.com/pranav-6944/Hotel-Jatra` (`main`)
-- **Live Cloudflare Worker URL:** `https://hotel-jatra.pranavlamkhade21.workers.dev` (Version `bf4f31f7-fdf2-4899-b682-62939d32d931`, 1178.38 KiB gzipped, 98ms startup)
+- **Live Cloudflare Worker URL:** `https://hotel-jatra.pranavlamkhade21.workers.dev` (Version `61c6fc3c-f637-4204-a2dd-b13bb2bb0b50`, 1211.93 KiB gzipped, 147ms startup)
 - **Cloudflare D1 Database:** `hotel-jatra-db` (`b9071bdd-b049-4368-b7af-c9ab507d20e4`, binding `DB`) — seeded with 6 categories, 21 dishes, 13 dining tables, 1 settings row, and 1 owner account.
 - **Previous static backup:** `C:\Users\prana_b2roblq\Downloads\Main Projects\Hotel-Jatra` (~1.09 MB, untouched).
 - **Stack:** Next.js 15 App Router, React 19, TypeScript (`strict: true`), Tailwind CSS v4, Framer Motion 12, Lucide icons, Zod, `@opennextjs/cloudflare` 1.21.2, native Cloudflare D1 SQL (`src/lib/d1.ts`, zero Prisma WASM in Worker bundle). `prisma/schema.prisma` + `migrations/0001_init.sql` kept as schema source of truth.
@@ -97,6 +97,13 @@
 - Added `GET / POST / DELETE /api/admin/invite` (`src/app/api/admin/invite/route.ts`): `OWNER`-role gated (`403` for `STAFF`), same-origin CSRF check, rate-limited, 1-click random `JATRA-XXXX-XXXX` generator or custom code (6+ chars), plaintext shown once and hashed via `scrypt`, plus one-click disable.
 - Updated `POST /api/admin/auth/register` to verify against D1 `StaffInviteCode` hash first (falling back to `OWNER_INVITE_CODE` secret if unset) and removed the leaked Cloudflare secret instruction from the error message.
 - Updated `src/app/admin/page.tsx` & `src/components/AdminDashboardClient.tsx` with the **Staff Invite Code** card (visible only to `OWNER` accounts) with `Copy Code`, `Generate New Code`, `Save Custom Code`, and `Disable Signup`.
+
+## Lodging & Rooms Module (Pass 14)
+- Added `migrations/0003_lodging_rooms.sql` (strictly additive `LodgingRoom` & `RoomBooking` tables + 4 sample rooms `R-101`, `R-102`, `R-201`, `R-202` with editable sample tariffs).
+- Added `src/lib/lodging-rules.ts` + `tests/lodging-rules.test.ts` (ISO calendar validation, IST today, 90-day advance limit, 14-night cap, half-open `[checkIn, checkOut)` overlap so checkout/next check-in share a day safely) and `formatRoomBookingMessage` in `src/lib/whatsapp.ts`.
+- Public APIs: `GET /api/rooms?checkIn=&checkOut=` (live availability) and `POST /api/rooms/bookings` (CSRF, honeypot, rate limit, atomic conditional SQL double-booking & overlapping-phone guard, SHA-256 manage token hash, WhatsApp confirmation URL).
+- Admin APIs (auth + CSRF gated): `GET/POST /api/admin/rooms`, `PATCH/DELETE /api/admin/rooms/[id]`, `PATCH /api/admin/rooms/bookings/[id]`.
+- UI: `src/app/rooms/page.tsx` (`LodgingBusiness` + `HotelRoom` JSON-LD, `canonical: "/rooms"`), `src/components/RoomsBookingClient.tsx` (date & guest filter, live status badges, zero-login modal + WhatsApp handoff), `src/components/AdminRoomsTab.tsx` (add/edit tariff/pause/delete rooms + manage bookings), `Rooms` nav link in `SiteShell.tsx`, homepage lodging banner in `src/app/page.tsx`, plus `/rooms` in `sitemap.ts` and `public/llms.txt`.
 
 ## Key Files
 - `wrangler.jsonc` & `open-next.config.ts` — Cloudflare Workers + D1 + static assets + observability/traces enabled.

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  BedDouble,
   Download,
   LayoutGrid,
   LogOut,
@@ -13,6 +14,7 @@ import {
   Utensils,
 } from "lucide-react";
 import { buildWhatsAppUrl, formatINR } from "@/lib/whatsapp";
+import { AdminRoomsTab } from "./AdminRoomsTab";
 import { HoldToConfirmButton } from "./MotionPrimitives";
 
 interface AdminReservation {
@@ -66,7 +68,7 @@ interface AdminSettings {
   gracePeriodMin: number;
 }
 
-type TabId = "bookings" | "tables" | "menu" | "settings";
+type TabId = "bookings" | "tables" | "menu" | "rooms" | "settings";
 
 export function AdminDashboardClient({
   staffName,
@@ -472,6 +474,7 @@ export function AdminDashboardClient({
             { id: "bookings", label: "Live Bookings", icon: LayoutGrid },
             { id: "tables", label: "Tables & Holds", icon: LayoutGrid },
             { id: "menu", label: "Menu & Sold Out", icon: Utensils },
+            { id: "rooms", label: "Rooms & Lodging", icon: BedDouble },
             { id: "settings", label: "Owner & 24h Rules", icon: Settings },
           ].map((t) => (
             <button
@@ -726,6 +729,9 @@ export function AdminDashboardClient({
             </div>
           </div>
         )}
+
+        {/* Rooms & Lodging Tab */}
+        {tab === "rooms" && <AdminRoomsTab restaurantName="Hotel Jatra" flash={flash} />}
 
         {/* Settings Tab */}
         {tab === "settings" && (

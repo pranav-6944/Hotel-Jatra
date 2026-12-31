@@ -16,6 +16,7 @@
 - [Home](https://hotel-jatra.pranavlamkhade21.workers.dev/): Live empty table counts, signature thalis, testimonials, photo carousel, traveler FAQ, Nighoj pit-stop guide, and map directions.
 - [Menu Book & Home Delivery Checkout](https://hotel-jatra.pranavlamkhade21.workers.dev/menu): Printed-style 3D flipbook menu card (`/menu`) and searchable card grid (`/menu?view=grid`) with WhatsApp Home Delivery / Takeaway checkout.
 - [Live Table Booking](https://hotel-jatra.pranavlamkhade21.workers.dev/book): Interactive floor plan showing empty/occupied/reserved tables across AC, Main Hall, Garden, and Celebration zones — instant booking without creating an account.
+- [Lodging & Rooms](https://hotel-jatra.pranavlamkhade21.workers.dev/rooms): Clean AC, Non-AC, and Family rooms for overnight stays in Nighoj with live date availability and zero-login WhatsApp booking confirmation.
 - [Gallery](https://hotel-jatra.pranavlamkhade21.workers.dev/gallery): Food, thali, and dining ambience snapshots.
 - [About](https://hotel-jatra.pranavlamkhade21.workers.dev/about): Restaurant background and family hospitality on Parner Road (SH 51).
 - [Contact & Directions](https://hotel-jatra.pranavlamkhade21.workers.dev/contact): Phone, WhatsApp delivery link, hours, and Google Maps embed.

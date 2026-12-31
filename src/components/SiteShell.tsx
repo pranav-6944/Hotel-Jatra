@@ -32,11 +32,12 @@ export interface PublicSiteSettings {
 
 const NAV_ITEMS = [
   { href: "/", label: "Home" },
-  { href: "/menu", label: "Menu Card" },
-  { href: "/book", label: "Live Table Booking" },
+  { href: "/menu", label: "Menu" },
+  { href: "/book", label: "Tables" },
+  { href: "/rooms", label: "Rooms" },
   { href: "/gallery", label: "Gallery" },
-  { href: "/about", label: "About Us" },
-  { href: "/contact", label: "Contact & Map" },
+  { href: "/about", label: "About" },
+  { href: "/contact", label: "Contact" },
 ];
 
 export function SiteHeader({ settings }: { settings: PublicSiteSettings }) {
@@ -61,7 +62,7 @@ export function SiteHeader({ settings }: { settings: PublicSiteSettings }) {
           </div>
         </Link>
 
-        <nav className="hidden items-center gap-6 text-sm font-semibold lg:flex" aria-label="Primary">
+        <nav className="hidden items-center gap-5 text-sm font-semibold lg:flex" aria-label="Primary">
           {NAV_ITEMS.map((item) => (
             <Link
               key={item.href}

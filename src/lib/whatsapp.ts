@@ -80,3 +80,33 @@ export function formatOrderBagMessage(input: {
     .filter((line, idx, arr) => line !== "" || (idx > 0 && arr[idx - 1] !== ""))
     .join("\n");
 }
+
+export function formatRoomBookingMessage(input: {
+  restaurantName: string;
+  refCode: string;
+  roomCode: string;
+  roomName: string;
+  guestName: string;
+  guestPhone: string;
+  guestsCount: number;
+  checkInDate: string;
+  checkOutDate: string;
+  nights: number;
+  estimatedTotalInr: number;
+  notes?: string;
+}): string {
+  return [
+    `Namaskar ${input.restaurantName}! Room / Lodging Booking Request:`,
+    `Ref: ${input.refCode}`,
+    `Room: ${input.roomCode} — ${input.roomName}`,
+    `Name: ${input.guestName}`,
+    `Mobile: +91 ${input.guestPhone}`,
+    `Guests: ${input.guestsCount}`,
+    `Check-in: ${input.checkInDate}`,
+    `Check-out: ${input.checkOutDate} (${input.nights} ${input.nights === 1 ? "night" : "nights"})`,
+    `Estimated Total: ${formatINR(input.estimatedTotalInr)} (confirm final tariff at desk)`,
+    input.notes ? `Notes: ${input.notes}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+}

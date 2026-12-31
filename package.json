@@ -11,7 +11,7 @@
     "db:seed": "tsx prisma/seed.ts",
     "cf:build": "opennextjs-cloudflare build",
     "cf:deploy": "opennextjs-cloudflare build && wrangler deploy",
-    "test": "node --import tsx --test tests/booking-rules.test.ts"
+    "test": "node --import tsx --test tests/booking-rules.test.ts tests/lodging-rules.test.ts"
   },
   "dependencies": {
     "@opennextjs/cloudflare": "^1.21.2",

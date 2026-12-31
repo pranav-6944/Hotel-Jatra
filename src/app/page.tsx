@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ArrowRight,
+  BedDouble,
   CalendarCheck,
   Clock,
   Compass,
@@ -488,6 +489,32 @@ export default async function HomePage() {
                 ))}
               </div>
             </Reveal>
+          </div>
+        </section>
+
+        {/* Compact Lodging & Rooms Showcase */}
+        <section className="border-t border-border-warm bg-sand py-12 sm:py-16">
+          <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-4 sm:flex-row sm:items-center sm:px-6 lg:px-8">
+            <div className="max-w-2xl">
+              <p className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.14em] text-crimson">
+                <BedDouble className="h-4 w-4" aria-hidden="true" />
+                Lodging &amp; Family Stay · लॉजिंग आणि रूम्स
+              </p>
+              <h2 className="mt-1.5 font-display text-2xl font-bold text-ink sm:text-4xl">
+                Staying Overnight in Nighoj? Book Clean AC &amp; Family Rooms
+              </h2>
+              <p className="mt-2 text-sm leading-relaxed text-ink-muted sm:text-base">
+                Comfortable Standard Non-AC, Deluxe AC, Family Rooms, and Group Suites right on Parner Road (MH SH 51) — parking, hot water, WiFi, and room service from our kitchen.
+              </p>
+            </div>
+            <Link
+              href="/rooms"
+              className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-espresso px-6 text-sm font-bold text-brass-light shadow transition hover:-translate-y-0.5 hover:bg-crimson hover:text-white"
+            >
+              <BedDouble className="h-4 w-4" aria-hidden="true" />
+              Check Rooms &amp; Rates
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
           </div>
         </section>
 
