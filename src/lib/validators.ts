@@ -46,7 +46,7 @@ export const adminReservationPatchSchema = z.object({
 
 export const adminTablePatchSchema = z.object({
   label: z.string().trim().min(2).max(40).optional(),
-  zone: z.enum(["Family Hall", "AC Section", "Garden Area", "Celebration"]).optional(),
+  zone: z.string().trim().min(2, "Zone name must be at least 2 characters.").max(40, "Zone name is too long.").optional(),
   capacity: z.coerce.number().int().min(2).max(24).optional(),
   isActive: z.boolean().optional(),
   manualStatus: z.enum(["OPEN", "HOLD", "CLEANING"]).optional(),
@@ -55,8 +55,13 @@ export const adminTablePatchSchema = z.object({
 export const adminTableCreateSchema = z.object({
   code: z.string().trim().min(2).max(10).toUpperCase(),
   label: z.string().trim().min(2).max(40),
-  zone: z.enum(["Family Hall", "AC Section", "Garden Area", "Celebration"]),
+  zone: z.string().trim().min(2, "Zone name must be at least 2 characters.").max(40, "Zone name is too long."),
   capacity: z.coerce.number().int().min(2).max(24),
+});
+
+export const adminCategoryCreateSchema = z.object({
+  name: z.string().trim().min(2, "Category name must be at least 2 characters.").max(60, "Category name is too long."),
+  marathiName: z.string().trim().max(60, "Marathi name is too long.").optional().default(""),
 });
 
 export const adminMenuCreateSchema = z.object({

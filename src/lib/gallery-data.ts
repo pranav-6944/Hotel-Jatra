@@ -77,7 +77,7 @@ export const GALLERY_PHOTOS: GalleryPhoto[] = [
     title: "Complete Festive Thali",
     marathi: "संपूर्ण फॅमिली थाळी",
     category: "Thalis & Curries",
-    caption: "Dal, spiced sabzi, butter naan, roasted papad, salad & sweet gulab jamun.",
+    caption: "Dal, spiced sabzi, butter naan, roasted papad & fresh homestyle sides.",
     featuredInCarousel: false,
   },
   {

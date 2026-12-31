@@ -70,9 +70,10 @@ function amenityIcon(label: string) {
 }
 
 function roomTypeLabel(roomType: string): string {
+  if (roomType === "AC") return "AC Room";
   if (roomType === "NON_AC") return "Non-AC";
   if (roomType === "FAMILY") return "Family Suite";
-  return "AC Room";
+  return roomType;
 }
 
 export function RoomsBookingClient({
@@ -413,7 +414,7 @@ export function RoomsBookingClient({
       <p className="text-center text-xs text-ink-muted">
         {isSamplePricing
           ? "Sample room tariffs shown — confirm final stay rate, check-in timing & valid government ID requirement at reception or on WhatsApp."
-          : "Valid government photo ID is required at check-in. No online payment required to reserve."}
+          : "Confirm final room tariff, check-in timing & valid government photo ID at reception or on WhatsApp. No online payment required to reserve."}
       </p>
 
       {/* Zero-Login Room Booking Modal */}

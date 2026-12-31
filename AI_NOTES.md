@@ -3,7 +3,7 @@
 ## Architecture & Live Deployment
 - **Root:** `C:\Users\prana_b2roblq\Downloads\Main Projects\Hotel-Jatra-App`
 - **GitHub Repo:** `https://github.com/pranav-6944/Hotel-Jatra` (`main`)
-- **Live Cloudflare Worker URL:** `https://hotel-jatra.pranavlamkhade21.workers.dev` (Version `9bd2d5d1-8a08-46f7-a000-a521d0dfab05`, 1457.49 KiB gzipped, 120ms startup)
+- **Live Cloudflare Worker URL:** `https://hotel-jatra.pranavlamkhade21.workers.dev` (Pass 21 Version `a8fb7a1c-f1f2-4032-a105-190cfc528e14`, 1455.61 KiB gzipped, 221ms startup)
 - **Cloudflare D1 Database:** `hotel-jatra-db` (`b9071bdd-b049-4368-b7af-c9ab507d20e4`, binding `DB`) — seeded with 6 categories, 21 dishes, 13 dining tables, 1 settings row, and 1 owner account.
 - **Previous static backup:** `C:\Users\prana_b2roblq\Downloads\Main Projects\Hotel-Jatra` (~1.09 MB, untouched).
 - **Stack:** Next.js 15 App Router, React 19, TypeScript (`strict: true`), Tailwind CSS v4, Framer Motion 12, Lucide icons, Zod, `@opennextjs/cloudflare` 1.21.2, native Cloudflare D1 SQL (`src/lib/d1.ts`, zero Prisma WASM in Worker bundle). `prisma/schema.prisma` + `migrations/0001_init.sql` kept as schema source of truth.
@@ -135,6 +135,22 @@
   - `public/images/hotel-jatra-icon.png` (`512×512` padded on exact `#3c0b11` maroon)
   - `src/app/icon.png` (`512×512`), `src/app/apple-icon.png` (`180×180`), `src/app/favicon.ico` (`16/32/48`)
 - Updated `SiteShell.tsx` header/footer to wide uncropped maroon-framed badges, `MenuFlipbook.tsx` cover/colophon, `manifest.ts`, `src/lib/d1.ts`, `0001_init.sql`, `prisma/schema.prisma`, and remote D1 `RestaurantSettings.logoUrl`.
+
+## Official Full Menu Replacement (Pass 20)
+- Replaced all old sample menu rows in remote D1 (`hotel-jatra-db`) via `migrations/0005_official_menu.sql` (**13 categories, 172 items, 14 signature dishes**, `0.17 MB`, `13.76 ms`), splitting dual Half/Full items into exact individually orderable cart entries and preserving bulk `1 kg` / `Half kg` cooking charges (`300/180` noted in description).
+- Turned off `RestaurantSettings.isSamplePricing = 0` since menu prices are now official (room tariff confirmation reminder kept inside `RoomsBookingClient.tsx`).
+- Removed leftover non-menu dish mentions (`Solkadhi`, `bajri`, `gulab jamun`) from `src/app/page.tsx`, `src/lib/gallery-data.ts`, and `public/llms.txt`.
+- Authoritative menu seed is now `migrations/0005_official_menu.sql` (`prisma/seed.ts` left as original local reference).
+- Deployed live as Worker Version `b860dd3b-8cbf-419a-8e30-e7c228e86e87` (`105 ms` startup, `1451.80 KiB` gzipped).
+
+## Custom Dropdown Options in Admin Dashboard (Pass 21)
+- Audited all 11 `<select>` dropdowns across the entire app:
+  - Added **`+ Add Custom …`** support to all 3 owner-editable inventory dropdowns:
+    1. **Menu & Sold Out → Category** (`src/components/AdminDashboardClient.tsx`): added `POST /api/admin/categories` (same-origin CSRF, auth-gated, Zod `adminCategoryCreateSchema`, Marathi-safe slug fallback, duplicate `409`, `invalidateMenuCache()`) + inline English/Marathi inputs + `Save Category` button (and auto-creation on dish submit if custom is selected). Also fixed `refreshAll` callback dependency so changing `newDishCat` no longer re-fetches all 3 admin APIs.
+    2. **Rooms & Lodging → Room Type** (`src/components/AdminRoomsTab.tsx`): relaxed `roomType` in `src/app/api/admin/rooms/route.ts` and `src/app/api/admin/rooms/[id]/route.ts` from `z.enum` to trimmed string (`2–40` chars), widened `RoomType` in `src/lib/lodging-rules.ts`, dynamically lists existing custom types, and updated `roomTypeLabel()` in `src/components/RoomsBookingClient.tsx` so custom types render verbatim instead of falling back to `"AC Room"`.
+    3. **Tables & Holds → Table Zone** (`src/components/AdminDashboardClient.tsx`): relaxed `zone` in `adminTableCreateSchema` & `adminTablePatchSchema` (`src/lib/validators.ts`) to trimmed string (`2–40` chars), dynamically lists existing zones alongside the 4 defaults, and keeps newly created custom zones visible & selected immediately.
+  - Kept the remaining 8 dropdowns intentionally fixed: `dietType` (FSSAI binary `veg`/`nonveg`), `roomBooking.status` (DB overlap state machine), table `durationMin` (`30m–24h` validated increments), `partySize` (capped by table capacity), `orderType` (checkout workflow), `deliveryLocality` (strict Nighoj-only anti-long-range rule), `paymentMethod` (`Cash`/`UPI on Delivery`), and `/rooms` `guestsFilter`.
+- Deployed live as Worker Version `a8fb7a1c-f1f2-4032-a105-190cfc528e14` (`221 ms` startup, `1455.61 KiB` gzipped).
 
 ## Key Files
 - `wrangler.jsonc` & `open-next.config.ts` — Cloudflare Workers + D1 + static assets + observability/traces enabled.

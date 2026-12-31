@@ -8,7 +8,7 @@ export type RoomBookingStatus =
   | "CHECKED_OUT"
   | "CANCELLED";
 
-export type RoomType = "AC" | "NON_AC" | "FAMILY";
+export type RoomType = "AC" | "NON_AC" | "FAMILY" | (string & {});
 
 export const MAX_STAY_NIGHTS = 14;
 export const MAX_LODGING_ADVANCE_DAYS = 90;

@@ -54,7 +54,7 @@ export default async function HomePage() {
   const testimonials = [
     {
       quote:
-        "Hot bajri bhakri and authentic kala masala Mutton Thali right after visiting Ranjankhalge. Clean family seating and zero rush.",
+        "Hot bhakri and authentic kala masala Mutton Thali right after visiting Ranjankhalge. Clean family seating and zero rush.",
       marathi: "रांजणखळगे पाहून परतताना गरमागरम भाकरी आणि झणझणीत काळा मसाला मटण थाळीची अप्रतिम चव मिळाली.",
       guest: "Weekend Family Guest",
       trip: "Pune → Nighoj Trip",
@@ -70,8 +70,8 @@ export default async function HomePage() {
     },
     {
       quote:
-        "Easy parking on Parner Road, mild pure-veg dishes for elders and kids, and chilled Solkadhi that everyone at the table loved.",
-      marathi: "पारनेर रोडवर सहज पार्किंग, लहान मुलांसाठी व वडीलधाऱ्यांसाठी मस्त शुद्ध शाकाहारी पर्याय आणि थंडगार सोलकढी!",
+        "Easy parking on Parner Road, mild pure-veg dishes for elders and kids, and Special Maswadi Thali that everyone loved.",
+      marathi: "पारनेर रोडवर सहज पार्किंग, लहान मुलांसाठी व वडीलधाऱ्यांसाठी मस्त शुद्ध शाकाहारी पर्याय आणि स्पेशल मासवडी थाळी!",
       guest: "Regular Visitor",
       trip: "Ahilyanagar → Parner Route",
       rating: 5,
@@ -116,7 +116,7 @@ export default async function HomePage() {
     },
     {
       q: "What is Hotel Jatra famous for?",
-      a: "Authentic Maharashtrian Special Mutton Thali, Gavran Chicken Thali, fresh kala masala curries, Pithla Bhakri, pure-veg family dishes, and chilled Solkadhi.",
+      a: "Jatra Special Mutton & Gavran Chicken Thalis, Special Maswadi Thali, fresh kala masala curries, Pithla Bhakri, Veg & Non-Veg Handis, and Biryani Specials.",
     },
     {
       q: "Does Hotel Jatra offer Home Delivery in Nighoj?",

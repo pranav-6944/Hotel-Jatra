@@ -36,6 +36,14 @@ interface AdminRoomBooking {
   notes: string;
 }
 
+const DEFAULT_ROOM_TYPES = [
+  { value: "AC", label: "AC Room" },
+  { value: "NON_AC", label: "Non-AC Room" },
+  { value: "FAMILY", label: "Family Suite" },
+] as const;
+
+const CUSTOM_OPTION = "__CUSTOM__";
+
 const BOOKING_STATUS_OPTIONS = [
   "PENDING",
   "CONFIRMED",
@@ -56,7 +64,8 @@ export function AdminRoomsTab({
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
   const [marathiName, setMarathiName] = useState("");
-  const [roomType, setRoomType] = useState<"AC" | "NON_AC" | "FAMILY">("AC");
+  const [roomType, setRoomType] = useState<string>("AC");
+  const [customRoomType, setCustomRoomType] = useState("");
   const [maxGuests, setMaxGuests] = useState("2");
   const [price, setPrice] = useState("1500");
   const [amenities, setAmenities] = useState("AC,WiFi,Hot Water,TV,Parking");
@@ -77,6 +86,11 @@ export function AdminRoomsTab({
 
   async function addRoom(e: React.FormEvent) {
     e.preventDefault();
+    const resolvedRoomType = roomType === CUSTOM_OPTION ? customRoomType.trim() : roomType;
+    if (resolvedRoomType.length < 2) {
+      flash("Enter a custom room type (at least 2 characters).");
+      return;
+    }
     const res = await fetch("/api/admin/rooms", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -84,7 +98,7 @@ export function AdminRoomsTab({
         code: code.trim().toUpperCase(),
         name: name.trim(),
         marathiName: marathiName.trim(),
-        roomType,
+        roomType: resolvedRoomType,
         maxGuests: Number(maxGuests),
         pricePerNightInr: Number(price),
         amenities: amenities.trim(),
@@ -97,8 +111,10 @@ export function AdminRoomsTab({
       setCode("");
       setName("");
       setMarathiName("");
+      setCustomRoomType("");
       flash("Room added!");
       await loadRooms();
+      setRoomType(resolvedRoomType);
     } else {
       flash(d.error ?? "Could not add room.");
     }
@@ -169,14 +185,37 @@ export function AdminRoomsTab({
           className="min-h-10 rounded-xl border border-border-warm px-3 text-sm"
         />
         <select
+          aria-label="Room type"
           value={roomType}
-          onChange={(e) => setRoomType(e.target.value as "AC" | "NON_AC" | "FAMILY")}
+          onChange={(e) => setRoomType(e.target.value)}
           className="min-h-10 rounded-xl border border-border-warm px-3 text-sm"
         >
-          <option value="AC">AC Room</option>
-          <option value="NON_AC">Non-AC Room</option>
-          <option value="FAMILY">Family Suite</option>
+          {DEFAULT_ROOM_TYPES.map((t) => (
+            <option key={t.value} value={t.value}>{t.label}</option>
+          ))}
+          {Array.from(
+            new Set(
+              rooms
+                .map((r) => r.roomType)
+                .filter((t) => t && !DEFAULT_ROOM_TYPES.some((d) => d.value === t))
+            )
+          ).map((custom) => (
+            <option key={custom} value={custom}>{custom}</option>
+          ))}
+          <option value={CUSTOM_OPTION}>+ Add Custom Room Type…</option>
         </select>
+        {roomType === CUSTOM_OPTION && (
+          <input
+            required
+            minLength={2}
+            maxLength={40}
+            aria-label="Custom room type name"
+            value={customRoomType}
+            onChange={(e) => setCustomRoomType(e.target.value)}
+            placeholder="Custom type (e.g. VIP Suite, Dormitory, Tent Stay)"
+            className="min-h-10 rounded-xl border border-crimson/50 bg-ivory px-3 text-sm sm:col-span-4"
+          />
+        )}
         <input
           type="number"
           min={1}

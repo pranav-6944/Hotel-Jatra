@@ -9,7 +9,7 @@ const createRoomSchema = z.object({
   code: z.string().trim().toUpperCase().min(2).max(16),
   name: z.string().trim().min(2).max(80),
   marathiName: z.string().trim().max(80).optional().default(""),
-  roomType: z.enum(["AC", "NON_AC", "FAMILY"]).default("AC"),
+  roomType: z.string().trim().min(2, "Room type must be at least 2 characters.").max(40, "Room type is too long.").default("AC"),
   maxGuests: z.number().int().min(1).max(20),
   pricePerNightInr: z.number().int().min(200).max(50000),
   amenities: z.string().trim().max(240).optional().default("AC,WiFi,Hot Water,TV,Parking"),

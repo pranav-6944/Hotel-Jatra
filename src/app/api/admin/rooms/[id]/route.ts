@@ -6,7 +6,7 @@ import { getAdminSession, isSameOrigin } from "@/lib/auth";
 const patchRoomSchema = z.object({
   name: z.string().trim().min(2).max(80).optional(),
   marathiName: z.string().trim().max(80).optional(),
-  roomType: z.enum(["AC", "NON_AC", "FAMILY"]).optional(),
+  roomType: z.string().trim().min(2, "Room type must be at least 2 characters.").max(40, "Room type is too long.").optional(),
   maxGuests: z.number().int().min(1).max(20).optional(),
   pricePerNightInr: z.number().int().min(200).max(50000).optional(),
   amenities: z.string().trim().max(240).optional(),

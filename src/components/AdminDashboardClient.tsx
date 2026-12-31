@@ -68,6 +68,9 @@ interface AdminSettings {
   gracePeriodMin: number;
 }
 
+const DEFAULT_TABLE_ZONES = ["Family Hall", "AC Section", "Garden Area", "Celebration"] as const;
+const CUSTOM_OPTION = "__CUSTOM__";
+
 type TabId = "bookings" | "tables" | "menu" | "rooms" | "settings";
 
 export function AdminDashboardClient({
@@ -95,9 +98,12 @@ export function AdminDashboardClient({
   const [newDishPrice, setNewDishPrice] = useState("250");
   const [newDishDiet, setNewDishDiet] = useState<"veg" | "nonveg">("veg");
   const [newDishCat, setNewDishCat] = useState("");
+  const [customCatName, setCustomCatName] = useState("");
+  const [customCatMarathi, setCustomCatMarathi] = useState("");
   const [newTableCode, setNewTableCode] = useState("");
   const [newTableLabel, setNewTableLabel] = useState("");
-  const [newTableZone, setNewTableZone] = useState<"Family Hall" | "AC Section" | "Garden Area" | "Celebration">("Family Hall");
+  const [newTableZone, setNewTableZone] = useState<string>(DEFAULT_TABLE_ZONES[0]);
+  const [customTableZone, setCustomTableZone] = useState("");
   const [newTableCap, setNewTableCap] = useState("4");
   const [currentEmail, setCurrentEmail] = useState(staffEmail);
   const [newEmail, setNewEmail] = useState("");
@@ -140,7 +146,7 @@ export function AdminDashboardClient({
         const d = (await resM.json()) as { items: AdminMenuItem[]; categories: { id: number; name: string }[] };
         setMenuItems(d.items);
         setCategories(d.categories);
-        if (!newDishCat && d.categories[0]) setNewDishCat(String(d.categories[0].id));
+        setNewDishCat((prev) => prev || (d.categories[0] ? String(d.categories[0].id) : ""));
       }
       if (staffRole === "OWNER") {
         const resI = await fetch("/api/admin/invite", { cache: "no-store" });
@@ -153,7 +159,7 @@ export function AdminDashboardClient({
     } finally {
       setLoading(false);
     }
-  }, [router, newDishCat, staffRole]);
+  }, [router, staffRole]);
 
   useEffect(() => {
     void refreshAll();
@@ -197,25 +203,63 @@ export function AdminDashboardClient({
     }
   }
 
+  async function createCustomCategory(): Promise<number | null> {
+    const trimmedName = customCatName.trim();
+    if (trimmedName.length < 2) {
+      flash("Enter a custom category name (at least 2 characters).");
+      return null;
+    }
+    const res = await fetch("/api/admin/categories", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: trimmedName,
+        marathiName: customCatMarathi.trim(),
+      }),
+    });
+    const d = (await res.json()) as { id?: number; name?: string; error?: string };
+    if (!res.ok || !d.id) {
+      flash(d.error ?? "Could not add custom category.");
+      return null;
+    }
+    const createdId = d.id;
+    const createdName = d.name ?? trimmedName;
+    setCategories((prev) =>
+      prev.some((c) => c.id === createdId) ? prev : [...prev, { id: createdId, name: createdName }]
+    );
+    setNewDishCat(String(createdId));
+    setCustomCatName("");
+    setCustomCatMarathi("");
+    flash(`Added category "${createdName}"!`);
+    return createdId;
+  }
+
   async function addDish(e: React.FormEvent) {
     e.preventDefault();
     if (!newDishName.trim() || !newDishCat) return;
+    let categoryId = Number(newDishCat);
+    if (newDishCat === CUSTOM_OPTION) {
+      const createdId = await createCustomCategory();
+      if (!createdId) return;
+      categoryId = createdId;
+    }
     const res = await fetch("/api/admin/menu", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        categoryId: Number(newDishCat),
+        categoryId,
         name: newDishName.trim(),
         priceInr: Number(newDishPrice),
         dietType: newDishDiet,
       }),
     });
+    const d = (await res.json().catch(() => ({}))) as { error?: string };
     if (res.ok) {
       setNewDishName("");
       flash("New dish added to live menu.");
       void refreshAll();
     } else {
-      flash("Failed to add dish.");
+      flash(d.error ?? "Failed to add dish.");
     }
   }
 
@@ -242,13 +286,18 @@ export function AdminDashboardClient({
 
   async function addTable(e: React.FormEvent) {
     e.preventDefault();
+    const resolvedZone = newTableZone === CUSTOM_OPTION ? customTableZone.trim() : newTableZone;
+    if (resolvedZone.length < 2) {
+      flash("Enter a custom zone name (at least 2 characters).");
+      return;
+    }
     const res = await fetch("/api/admin/tables", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         code: newTableCode.trim().toUpperCase(),
         label: newTableLabel.trim(),
-        zone: newTableZone,
+        zone: resolvedZone,
         capacity: Number(newTableCap),
       }),
     });
@@ -256,6 +305,8 @@ export function AdminDashboardClient({
     if (res.ok) {
       setNewTableCode("");
       setNewTableLabel("");
+      setNewTableZone(resolvedZone);
+      setCustomTableZone("");
       flash("New table added to live floor map!");
       void refreshAll();
     } else {
@@ -599,14 +650,21 @@ export function AdminDashboardClient({
                 className="min-h-10 rounded-xl border border-border-warm px-3 text-sm"
               />
               <select
+                aria-label="Table zone"
                 value={newTableZone}
-                onChange={(e) => setNewTableZone(e.target.value as typeof newTableZone)}
+                onChange={(e) => setNewTableZone(e.target.value)}
                 className="min-h-10 rounded-xl border border-border-warm px-3 text-sm"
               >
-                <option value="Family Hall">Family Hall</option>
-                <option value="AC Section">AC Section</option>
-                <option value="Garden Area">Garden Area</option>
-                <option value="Celebration">Celebration</option>
+                {Array.from(
+                  new Set([
+                    ...DEFAULT_TABLE_ZONES,
+                    ...tables.map((t) => t.zone).filter(Boolean),
+                    ...(newTableZone !== CUSTOM_OPTION && newTableZone ? [newTableZone] : []),
+                  ])
+                ).map((zone) => (
+                  <option key={zone} value={zone}>{zone}</option>
+                ))}
+                <option value={CUSTOM_OPTION}>+ Add Custom Zone…</option>
               </select>
               <input
                 required
@@ -620,6 +678,20 @@ export function AdminDashboardClient({
               <button type="submit" className="min-h-10 rounded-xl bg-crimson px-4 text-xs font-bold text-white">
                 Add Table
               </button>
+              {newTableZone === CUSTOM_OPTION && (
+                <div className="sm:col-span-5">
+                  <input
+                    required
+                    minLength={2}
+                    maxLength={40}
+                    aria-label="Custom table zone name"
+                    placeholder="Enter new zone name (e.g. Rooftop, Terrace, VIP Cabin)"
+                    value={customTableZone}
+                    onChange={(e) => setCustomTableZone(e.target.value)}
+                    className="min-h-10 w-full rounded-xl border border-crimson/50 bg-ivory px-3 text-sm"
+                  />
+                </div>
+              )}
             </form>
 
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -673,6 +745,7 @@ export function AdminDashboardClient({
                 className="min-h-10 rounded-xl border border-border-warm px-3 text-sm"
               />
               <select
+                aria-label="Menu category"
                 value={newDishCat}
                 onChange={(e) => setNewDishCat(e.target.value)}
                 className="min-h-10 rounded-xl border border-border-warm px-3 text-sm"
@@ -680,9 +753,11 @@ export function AdminDashboardClient({
                 {categories.map((c) => (
                   <option key={c.id} value={c.id}>{c.name}</option>
                 ))}
+                <option value={CUSTOM_OPTION}>+ Add Custom Category…</option>
               </select>
               <div className="flex gap-2">
                 <select
+                  aria-label="Diet type"
                   value={newDishDiet}
                   onChange={(e) => setNewDishDiet(e.target.value as "veg" | "nonveg")}
                   className="min-h-10 rounded-xl border border-border-warm px-2 text-sm"
@@ -694,6 +769,35 @@ export function AdminDashboardClient({
                   Add
                 </button>
               </div>
+              {newDishCat === CUSTOM_OPTION && (
+                <div className="grid gap-2 border-t border-dashed border-border-warm pt-3 sm:col-span-5 sm:grid-cols-3">
+                  <input
+                    required
+                    minLength={2}
+                    maxLength={60}
+                    aria-label="Custom category English name"
+                    placeholder="New category name (e.g. Chinese, Ice Cream)"
+                    value={customCatName}
+                    onChange={(e) => setCustomCatName(e.target.value)}
+                    className="min-h-10 rounded-xl border border-crimson/50 bg-ivory px-3 text-sm"
+                  />
+                  <input
+                    maxLength={60}
+                    aria-label="Custom category Marathi name"
+                    placeholder="मराठी नाव (optional)"
+                    value={customCatMarathi}
+                    onChange={(e) => setCustomCatMarathi(e.target.value)}
+                    className="min-h-10 rounded-xl border border-border-warm bg-ivory px-3 text-sm"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => void createCustomCategory()}
+                    className="min-h-10 rounded-xl bg-espresso px-4 text-xs font-bold text-brass-light"
+                  >
+                    Save Category
+                  </button>
+                </div>
+              )}
             </form>
 
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
