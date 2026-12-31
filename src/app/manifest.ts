@@ -13,9 +13,9 @@ export default function manifest(): MetadataRoute.Manifest {
     lang: "en-IN",
     icons: [
       {
-        src: "/images/hotel-jatra-logo.svg",
-        sizes: "any",
-        type: "image/svg+xml",
+        src: "/images/hotel-jatra-icon.png",
+        sizes: "512x512",
+        type: "image/png",
       },
     ],
   };

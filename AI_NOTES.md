@@ -3,7 +3,7 @@
 ## Architecture & Live Deployment
 - **Root:** `C:\Users\prana_b2roblq\Downloads\Main Projects\Hotel-Jatra-App`
 - **GitHub Repo:** `https://github.com/pranav-6944/Hotel-Jatra` (`main`)
-- **Live Cloudflare Worker URL:** `https://hotel-jatra.pranavlamkhade21.workers.dev` (Version `6a783914-1be8-43d6-9af1-aae864e46bb4`, 1217.11 KiB gzipped, 195ms startup)
+- **Live Cloudflare Worker URL:** `https://hotel-jatra.pranavlamkhade21.workers.dev` (Version `9bd2d5d1-8a08-46f7-a000-a521d0dfab05`, 1457.49 KiB gzipped, 120ms startup)
 - **Cloudflare D1 Database:** `hotel-jatra-db` (`b9071bdd-b049-4368-b7af-c9ab507d20e4`, binding `DB`) — seeded with 6 categories, 21 dishes, 13 dining tables, 1 settings row, and 1 owner account.
 - **Previous static backup:** `C:\Users\prana_b2roblq\Downloads\Main Projects\Hotel-Jatra` (~1.09 MB, untouched).
 - **Stack:** Next.js 15 App Router, React 19, TypeScript (`strict: true`), Tailwind CSS v4, Framer Motion 12, Lucide icons, Zod, `@opennextjs/cloudflare` 1.21.2, native Cloudflare D1 SQL (`src/lib/d1.ts`, zero Prisma WASM in Worker bundle). `prisma/schema.prisma` + `migrations/0001_init.sql` kept as schema source of truth.
@@ -128,6 +128,13 @@
 ## Extended 24h Table Slots & Owner Room Hours Controls (Pass 18)
 - Expanded table booking durations up to **24 hours** (`30m, 1h, 1.5h, 2h, 3h, 4h, 6h, 8h, 12h, 24h`) in `validators.ts`, `reservations-service.ts`, and `LiveFloorPlanBooking.tsx`, and widened owner-editable settings (`maxAdvanceHours: 2–72`, `slotDurationMin: 30–1440`).
 - Added `migrations/0004_room_window.sql` (additive `availableHours` + `maxStayNights` columns on `LodgingRoom`), surfaced on `/rooms`, enforced per-room in `POST /api/rooms/bookings`, and editable inline via **`Edit Hours`** & **`Max Nights`** buttons in `AdminRoomsTab.tsx`.
+
+## Official Logo & Favicon Set (Pass 19)
+- Generated crisp optimized assets from the owner's uploaded official logo (`2000×1125`):
+  - `public/images/hotel-jatra-logo.jpg` (`1200×675` progressive JPEG, banner logo)
+  - `public/images/hotel-jatra-icon.png` (`512×512` padded on exact `#3c0b11` maroon)
+  - `src/app/icon.png` (`512×512`), `src/app/apple-icon.png` (`180×180`), `src/app/favicon.ico` (`16/32/48`)
+- Updated `SiteShell.tsx` header/footer to wide uncropped maroon-framed badges, `MenuFlipbook.tsx` cover/colophon, `manifest.ts`, `src/lib/d1.ts`, `0001_init.sql`, `prisma/schema.prisma`, and remote D1 `RestaurantSettings.logoUrl`.
 
 ## Key Files
 - `wrangler.jsonc` & `open-next.config.ts` — Cloudflare Workers + D1 + static assets + observability/traces enabled.
