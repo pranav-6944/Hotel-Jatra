@@ -64,11 +64,6 @@ export async function POST(request: Request) {
     );
   }
 
-  const stay = validateStayWindow(parsed.data.checkInDate, parsed.data.checkOutDate);
-  if (!stay.ok) {
-    return NextResponse.json({ error: stay.error }, { status: 400 });
-  }
-
   const db = await getD1();
   const room = await db
     .prepare("SELECT * FROM LodgingRoom WHERE id = ? LIMIT 1")
@@ -80,6 +75,17 @@ export async function POST(request: Request) {
       { error: "Selected room is currently unavailable." },
       { status: 404 }
     );
+  }
+
+  const maxRoomNights = Number(room.maxStayNights ?? 14);
+  const stay = validateStayWindow(
+    parsed.data.checkInDate,
+    parsed.data.checkOutDate,
+    new Date(),
+    maxRoomNights
+  );
+  if (!stay.ok) {
+    return NextResponse.json({ error: stay.error }, { status: 400 });
   }
 
   const maxGuests = Number(room.maxGuests);

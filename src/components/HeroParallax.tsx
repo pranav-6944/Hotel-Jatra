@@ -86,7 +86,7 @@ export function HeroParallax({ settings }: { settings: PublicSiteSettings }) {
             {settings.marathiName} · अस्सल महाराष्ट्रीयन जेवण आणि लाइव्ह टेबल बुकिंग
           </p>
           <p className="mt-4 max-w-xl text-base leading-relaxed text-ivory/85 sm:text-lg">
-            See which tables are empty right now and reserve in one click — <strong>no login required</strong>. Authentic Mutton &amp; Chicken Thalis, pure-veg favorites, and WhatsApp home delivery near Molika Devi College.
+            See which tables are empty right now and reserve in one click — <strong>no login required</strong>. Authentic Mutton &amp; Chicken Thalis, pure-veg favorites, and WhatsApp home delivery near Mulika Devi College.
           </p>
 
           <div className="mt-8 flex flex-wrap gap-3">

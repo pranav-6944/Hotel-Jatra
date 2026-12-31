@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Contact & Directions",
   description:
-    "Phone, WhatsApp home delivery desk, opening hours, and Google Maps directions for Hotel Jatra near Molika Devi College, Parner Road (SH 51), Nighoj.",
+    "Phone, WhatsApp home delivery desk, opening hours, and Google Maps directions for Hotel Jatra near Mulika Devi College, Parner Road (SH 51), Nighoj.",
   alternates: { canonical: "/contact" },
 };
 
@@ -103,7 +103,7 @@ export default async function ContactPage() {
               className="min-h-[380px] w-full flex-1 border-0"
             />
             <div className="flex flex-wrap items-center justify-between gap-3 bg-espresso px-5 py-4 text-sm text-ivory">
-              <span>Near Molika Devi College, Parner Road (SH 51), Nighoj</span>
+              <span>Near Mulika Devi College, Parner Road (SH 51), Nighoj</span>
               <a
                 href={settings.googleMapsUrl}
                 target="_blank"

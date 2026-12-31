@@ -31,7 +31,7 @@ export const metadata: Metadata = {
     template: "%s | Hotel Jatra, Nighoj",
   },
   description:
-    "Hotel Jatra (हॉटेल जत्रा) near Molika Devi College, Parner Road (MH SH 51), Nighoj, Ahilyanagar — authentic Mutton & Chicken Thalis, pure-veg family dining, zero-login live table booking, WhatsApp home delivery & open till midnight.",
+    "Hotel Jatra (हॉटेल जत्रा) near Mulika Devi College, Parner Road (MH SH 51), Nighoj, Ahilyanagar — authentic Mutton & Chicken Thalis, pure-veg family dining, zero-login live table booking, WhatsApp home delivery & open till midnight.",
   keywords: [
     "Hotel Jatra",
     "Hotel Jatra Nighoj",
@@ -64,7 +64,7 @@ export const metadata: Metadata = {
     siteName: "Hotel Jatra, Nighoj",
     title: "Hotel Jatra (हॉटेल जत्रा) — Family Restaurant & Thali House, Nighoj",
     description:
-      "Authentic Maharashtrian thalis, live zero-login table booking, WhatsApp home delivery & directions near Molika Devi College, Nighoj, Parner, Ahilyanagar.",
+      "Authentic Maharashtrian thalis, live zero-login table booking, WhatsApp home delivery & directions near Mulika Devi College, Nighoj, Parner, Ahilyanagar.",
     images: [{ url: "/images/hero-feast.jpg", width: 1400, height: 933, alt: "Hotel Jatra Maharashtrian feast" }],
   },
   twitter: {

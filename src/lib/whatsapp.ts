@@ -16,6 +16,7 @@ export function formatReservationMessage(input: {
   guestPhone: string;
   partySize: number;
   startAtIso: string;
+  durationMin?: number;
   kidsMildOption: boolean;
   celebrationSetup: boolean;
   notes?: string;
@@ -39,7 +40,7 @@ export function formatReservationMessage(input: {
     `Name: ${input.guestName}`,
     `Mobile: +91 ${input.guestPhone}`,
     `Guests: ${input.partySize}`,
-    `Arrival: ${when} (90-min slot)`,
+    `Arrival: ${when} (${input.durationMin ?? 90}-min slot)`,
     prefs.length ? `Preferences: ${prefs.join(", ")}` : "",
     input.notes ? `Notes: ${input.notes}` : "",
   ]

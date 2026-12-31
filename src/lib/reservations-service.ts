@@ -40,6 +40,7 @@ export interface PublicFloorTable {
   gridRow: number;
   gridCol: number;
   liveStatus: LiveTableStatus;
+  nextBooking: { startAt: string; endAt: string } | null;
 }
 
 // Per-isolate micro-cache eliminates repeated remote D1 round-trips on every page click
@@ -212,21 +213,27 @@ export async function cleanupOldReservations(retentionDays = 7): Promise<number>
   return Number(res.meta?.changes ?? 0);
 }
 
-export async function getLiveFloorStatus(requestedStart?: Date) {
+export async function getLiveFloorStatus(requestedStart?: Date, requestedDurationMin?: number) {
   const settings = await getPublicSettings();
   await releaseExpiredReservations(settings.gracePeriodMin);
 
   const db = await getD1();
   const now = new Date();
+  const allowedDurations = [30, 60, 90, 120, 180, 240, 360, 480, 720, 1440];
+  const slotDurationMin =
+    requestedDurationMin && allowedDurations.includes(requestedDurationMin)
+      ? requestedDurationMin
+      : settings.slotDurationMin;
   const policy: BookingPolicy = {
     maxAdvanceHours: settings.maxAdvanceHours,
-    slotDurationMin: settings.slotDurationMin,
+    slotDurationMin,
     gracePeriodMin: settings.gracePeriodMin,
   };
 
   const windowStart =
     requestedStart && !Number.isNaN(requestedStart.getTime()) ? requestedStart : now;
   const windowEnd = new Date(windowStart.getTime() + policy.slotDurationMin * 60_000);
+  const lookaheadEnd = new Date(now.getTime() + Math.max(settings.maxAdvanceHours, 24) * 60 * 60_000);
 
   const [tablesRes, activeRes] = await Promise.all([
     db
@@ -238,23 +245,31 @@ export async function getLiveFloorStatus(requestedStart?: Date) {
       .prepare(
         `SELECT tableId, startAt, endAt, status FROM Reservation
          WHERE status IN ('PENDING', 'CONFIRMED', 'SEATED')
-           AND startAt < ? AND endAt > ?`
+           AND endAt > ? AND startAt <= ?
+         ORDER BY startAt ASC`
       )
-      .bind(windowEnd.toISOString(), windowStart.toISOString())
+      .bind(windowStart.toISOString(), lookaheadEnd.toISOString())
       .all<{ tableId: number; startAt: string; endAt: string; status: string }>(),
   ]);
 
   const byTable = new Map<number, { tableId: number; startAt: Date; endAt: Date; status: string }[]>();
+  const nextByTable = new Map<number, { startAt: string; endAt: string }>();
   for (const r of activeRes.results ?? []) {
     const tid = Number(r.tableId);
-    const list = byTable.get(tid) ?? [];
-    list.push({
-      tableId: tid,
-      startAt: new Date(asIso(r.startAt)),
-      endAt: new Date(asIso(r.endAt)),
-      status: String(r.status),
-    });
-    byTable.set(tid, list);
+    const sDate = new Date(asIso(r.startAt));
+    const eDate = new Date(asIso(r.endAt));
+    if (sDate.getTime() < windowEnd.getTime() && eDate.getTime() > windowStart.getTime()) {
+      const list = byTable.get(tid) ?? [];
+      list.push({
+        tableId: tid,
+        startAt: sDate,
+        endAt: eDate,
+        status: String(r.status),
+      });
+      byTable.set(tid, list);
+    } else if (sDate.getTime() >= windowEnd.getTime() && !nextByTable.has(tid)) {
+      nextByTable.set(tid, { startAt: sDate.toISOString(), endAt: eDate.toISOString() });
+    }
   }
 
   const floorTables: PublicFloorTable[] = (tablesRes.results ?? []).map((t) => {
@@ -274,6 +289,7 @@ export async function getLiveFloorStatus(requestedStart?: Date) {
       gridRow: Number(t.gridRow ?? 1),
       gridCol: Number(t.gridCol ?? 1),
       liveStatus: derived.status,
+      nextBooking: nextByTable.get(tid) ?? null,
     };
   });
 

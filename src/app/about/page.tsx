@@ -29,7 +29,7 @@ export default async function AboutPage() {
               Warmth of a Maharashtrian Feast, Right on Parner Road.
             </h1>
             <p className="mt-4 text-base leading-relaxed text-ink-muted">
-              <strong>{settings.name} ({settings.marathiName})</strong> stands near Molika Devi College on Maharashtra State Highway 51 (Parner Road) in Nighoj, Ahilyanagar. We built our dining hall around one simple promise: fresh spices, generous family portions, and fast hospitality until midnight.
+              <strong>{settings.name} ({settings.marathiName})</strong> stands near Mulika Devi College on Maharashtra State Highway 51 (Parner Road) in Nighoj, Ahilyanagar. We built our dining hall around one simple promise: fresh spices, generous family portions, and fast hospitality until midnight.
             </p>
             <p className="mt-3 text-base leading-relaxed text-ink-muted">
               Whether your family is visiting the famous <strong>Ranjankhalge (Nighoj Potholes)</strong>, praying at <strong>Malganga Devi Temple</strong>, or celebrating a birthday together, our AC, Family Hall, Garden, and Celebration zones make everyone feel at home.
@@ -64,7 +64,7 @@ export default async function AboutPage() {
             { icon: Flame, title: "Village Kala Masala", desc: "Roasted daily for signature Mutton & Chicken Thalis." },
             { icon: HeartHandshake, title: "Family & Kids Friendly", desc: "Pure-veg favorites, paneer curries & mild spice options." },
             { icon: Sparkles, title: "Celebration Spaces", desc: "Tables ready for 2 to 20+ guests for birthdays & dinners." },
-            { icon: Compass, title: "Prime SH-51 Stop", desc: "Easy access & parking near Molika Devi College, Nighoj." },
+            { icon: Compass, title: "Prime SH-51 Stop", desc: "Easy access & parking near Mulika Devi College, Nighoj." },
           ].map((c) => (
             <div key={c.title} className="rounded-2xl border border-border-warm bg-card p-5 shadow-sm">
               <c.icon className="h-6 w-6 text-crimson" aria-hidden="true" />

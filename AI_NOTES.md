@@ -3,7 +3,7 @@
 ## Architecture & Live Deployment
 - **Root:** `C:\Users\prana_b2roblq\Downloads\Main Projects\Hotel-Jatra-App`
 - **GitHub Repo:** `https://github.com/pranav-6944/Hotel-Jatra` (`main`)
-- **Live Cloudflare Worker URL:** `https://hotel-jatra.pranavlamkhade21.workers.dev` (Version `469d252d-0f25-4560-b6d2-a40460c85dee`, 1214.61 KiB gzipped, 127ms startup)
+- **Live Cloudflare Worker URL:** `https://hotel-jatra.pranavlamkhade21.workers.dev` (Version `6a783914-1be8-43d6-9af1-aae864e46bb4`, 1217.11 KiB gzipped, 195ms startup)
 - **Cloudflare D1 Database:** `hotel-jatra-db` (`b9071bdd-b049-4368-b7af-c9ab507d20e4`, binding `DB`) — seeded with 6 categories, 21 dishes, 13 dining tables, 1 settings row, and 1 owner account.
 - **Previous static backup:** `C:\Users\prana_b2roblq\Downloads\Main Projects\Hotel-Jatra` (~1.09 MB, untouched).
 - **Stack:** Next.js 15 App Router, React 19, TypeScript (`strict: true`), Tailwind CSS v4, Framer Motion 12, Lucide icons, Zod, `@opennextjs/cloudflare` 1.21.2, native Cloudflare D1 SQL (`src/lib/d1.ts`, zero Prisma WASM in Worker bundle). `prisma/schema.prisma` + `migrations/0001_init.sql` kept as schema source of truth.
@@ -118,6 +118,16 @@
 - Added `GET /api/admin/auth/me` (`src/app/api/admin/auth/me/route.ts`, `Cache-Control: no-store`, returns `{ authenticated, name?, role? }`).
 - Updated `src/components/SiteShell.tsx` (`SiteHeader`): automatically shows a highlighted **`Dashboard`** button (desktop & mobile menu) linking to `/admin` whenever the owner/staff is logged in, so they can browse the entire public website and jump right back to the console.
 - Updated `src/components/AdminDashboardClient.tsx`: added a **`View Website`** button (`href="/"`) in the dashboard header.
+
+## Mulika Spelling Fix & Flexible Slot/Upcoming Badges (Pass 17)
+- Replaced all 11 source references of `Molika` -> `Mulika` (`migrations/0001_init.sql`, `prisma/schema.prisma`, `public/llms.txt`, `layout.tsx`, `page.tsx`, `about/page.tsx`, `contact/page.tsx`, `rooms/page.tsx`, `HeroParallax.tsx`, `src/lib/d1.ts`, `src/lib/delivery-rules.ts`). Remote D1 `RestaurantSettings.addressLine1` already held `Near Mulika Devi College`.
+- Confirmed half-open overlap isolation already lets guests book **today** even when the same table/room is reserved **later tonight / tomorrow**.
+- Added selectable dining duration (`30 min`, `1h`, `1.5h`, `2h`, `3h`, `4h`) in `validators.ts`, `POST /api/reservations`, `GET /api/availability`, `whatsapp.ts`, and `/book` modal.
+- Added upcoming reservation badges: `Reserved later: HH:MM–HH:MM` on green tables (`/book`) and `Free for selected dates · Next booked from YYYY-MM-DD` on available rooms (`/rooms`).
+
+## Extended 24h Table Slots & Owner Room Hours Controls (Pass 18)
+- Expanded table booking durations up to **24 hours** (`30m, 1h, 1.5h, 2h, 3h, 4h, 6h, 8h, 12h, 24h`) in `validators.ts`, `reservations-service.ts`, and `LiveFloorPlanBooking.tsx`, and widened owner-editable settings (`maxAdvanceHours: 2–72`, `slotDurationMin: 30–1440`).
+- Added `migrations/0004_room_window.sql` (additive `availableHours` + `maxStayNights` columns on `LodgingRoom`), surfaced on `/rooms`, enforced per-room in `POST /api/rooms/bookings`, and editable inline via **`Edit Hours`** & **`Max Nights`** buttons in `AdminRoomsTab.tsx`.
 
 ## Key Files
 - `wrangler.jsonc` & `open-next.config.ts` — Cloudflare Workers + D1 + static assets + observability/traces enabled.

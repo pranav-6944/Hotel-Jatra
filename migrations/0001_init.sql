@@ -1,4 +1,4 @@
-﻿-- CreateTable
+-- CreateTable
 CREATE TABLE "RestaurantSettings" (
     "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT DEFAULT 1,
     "name" TEXT NOT NULL DEFAULT 'Hotel Jatra',
@@ -8,7 +8,7 @@ CREATE TABLE "RestaurantSettings" (
     "phoneDisplay" TEXT NOT NULL DEFAULT '+91 88055 67456',
     "phoneTel" TEXT NOT NULL DEFAULT '+918805567456',
     "whatsappNumber" TEXT NOT NULL DEFAULT '918805567456',
-    "addressLine1" TEXT NOT NULL DEFAULT 'Near Molika Devi College, Parner Road (MH SH 51)',
+    "addressLine1" TEXT NOT NULL DEFAULT 'Near Mulika Devi College, Parner Road (MH SH 51)',
     "addressLine2" TEXT NOT NULL DEFAULT 'Nighoj, Tal. Parner, Dist. Ahilyanagar, Maharashtra',
     "hoursDisplay" TEXT NOT NULL DEFAULT 'Open Daily · 11:00 AM – 12:00 AM',
     "homeDeliveryNote" TEXT NOT NULL DEFAULT 'Home Delivery available around Nighoj via WhatsApp (confirm charges & area)',

@@ -23,6 +23,7 @@ interface FloorTable {
   zone: string;
   capacity: number;
   liveStatus: LiveTableStatus;
+  nextBooking?: { startAt: string; endAt: string } | null;
 }
 
 interface AvailabilityPayload {
@@ -102,6 +103,7 @@ const STATUS_STYLE: Record<LiveTableStatus, { box: string; badge: string; label:
 export function LiveFloorPlanBooking({ initialData }: { initialData: AvailabilityPayload }) {
   const [floor, setFloor] = useState<AvailabilityPayload>(initialData);
   const [slotInput, setSlotInput] = useState<string>(() => toLocalDateTimeInput(roundNextQuarter(new Date())));
+  const [durationMin, setDurationMin] = useState<number>(initialData.settings.slotDurationMin || 90);
   const [loading, setLoading] = useState(false);
   const [selectedTable, setSelectedTable] = useState<FloorTable | null>(null);
 
@@ -123,12 +125,14 @@ export function LiveFloorPlanBooking({ initialData }: { initialData: Availabilit
 
   const minDateTime = useMemo(() => toLocalDateTimeInput(new Date()), []);
 
-  const fetchFloor = useCallback(async (isoInput: string) => {
+  const fetchFloor = useCallback(async (isoInput: string, dur: number = durationMin) => {
     setLoading(true);
     try {
       const targetDate = new Date(isoInput);
-      const q = Number.isNaN(targetDate.getTime()) ? "" : `?startAt=${encodeURIComponent(targetDate.toISOString())}`;
-      const res = await fetch(`/api/availability${q}`, { cache: "no-store" });
+      const params = new URLSearchParams();
+      if (!Number.isNaN(targetDate.getTime())) params.set("startAt", targetDate.toISOString());
+      params.set("durationMin", String(dur));
+      const res = await fetch(`/api/availability?${params.toString()}`, { cache: "no-store" });
       if (res.ok) {
         const data = (await res.json()) as AvailabilityPayload;
         setFloor(data);
@@ -141,13 +145,13 @@ export function LiveFloorPlanBooking({ initialData }: { initialData: Availabilit
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [durationMin]);
 
   useEffect(() => {
-    void fetchFloor(slotInput);
-    const id = window.setInterval(() => void fetchFloor(slotInput), 20_000);
+    void fetchFloor(slotInput, durationMin);
+    const id = window.setInterval(() => void fetchFloor(slotInput, durationMin), 20_000);
     return () => window.clearInterval(id);
-  }, [slotInput, fetchFloor]);
+  }, [slotInput, durationMin, fetchFloor]);
 
   const zones = useMemo(() => {
     const grouped = new Map<string, FloorTable[]>();
@@ -179,6 +183,7 @@ export function LiveFloorPlanBooking({ initialData }: { initialData: Availabilit
           guestPhone,
           partySize,
           startAt: new Date(slotInput).toISOString(),
+          durationMin,
           kidsMildOption,
           celebrationSetup,
           notes,
@@ -387,6 +392,22 @@ export function LiveFloorPlanBooking({ initialData }: { initialData: Availabilit
                       <Users className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
                       {t.capacity} seats
                     </div>
+                    {t.liveStatus === "EMPTY" && t.nextBooking && (
+                      <div className="mt-1.5 rounded-lg bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
+                        Reserved later:{" "}
+                        {new Date(t.nextBooking.startAt).toLocaleTimeString("en-IN", {
+                          timeZone: "Asia/Kolkata",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                        –
+                        {new Date(t.nextBooking.endAt).toLocaleTimeString("en-IN", {
+                          timeZone: "Asia/Kolkata",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </div>
+                    )}
                   </motion.button>
                 );
               })}
@@ -447,30 +468,60 @@ export function LiveFloorPlanBooking({ initialData }: { initialData: Availabilit
                   aria-hidden="true"
                 />
 
-                {/* Day & Time-Window Picker directly inside the modal */}
-                <div className="rounded-2xl border border-brass/35 bg-brass-soft/35 p-3.5">
-                  <label htmlFor="modalSlotPicker" className="block text-xs font-bold text-ink">
-                    Day &amp; Arrival Time * (Next {floor.settings.maxAdvanceHours} hours)
-                  </label>
-                  <input
-                    id="modalSlotPicker"
-                    type="datetime-local"
-                    required
-                    min={minDateTime}
-                    max={maxDateTime}
-                    value={slotInput}
-                    onChange={(e) => {
-                      setSlotInput(e.target.value);
-                      if (e.target.value) void fetchFloor(e.target.value);
-                    }}
-                    className="mt-1 min-h-10 w-full rounded-xl border border-border-warm bg-white px-3 text-sm font-semibold text-ink focus:border-crimson focus:outline-none"
-                  />
-                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-ink-muted">
+                {/* Day, Start Time & Duration Picker directly inside the modal */}
+                <div className="space-y-2.5 rounded-2xl border border-brass/35 bg-brass-soft/35 p-3.5">
+                  <div className="grid gap-2.5 sm:grid-cols-5">
+                    <div className="sm:col-span-3">
+                      <label htmlFor="modalSlotPicker" className="block text-xs font-bold text-ink">
+                        Day &amp; Arrival Time *
+                      </label>
+                      <input
+                        id="modalSlotPicker"
+                        type="datetime-local"
+                        required
+                        min={minDateTime}
+                        max={maxDateTime}
+                        value={slotInput}
+                        onChange={(e) => {
+                          setSlotInput(e.target.value);
+                          if (e.target.value) void fetchFloor(e.target.value, durationMin);
+                        }}
+                        className="mt-1 min-h-10 w-full rounded-xl border border-border-warm bg-white px-3 text-sm font-semibold text-ink focus:border-crimson focus:outline-none"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label htmlFor="modalDuration" className="block text-xs font-bold text-ink">
+                        Duration *
+                      </label>
+                      <select
+                        id="modalDuration"
+                        value={durationMin}
+                        onChange={(e) => {
+                          const d = Number(e.target.value);
+                          setDurationMin(d);
+                          void fetchFloor(slotInput, d);
+                        }}
+                        className="mt-1 min-h-10 w-full rounded-xl border border-border-warm bg-white px-2.5 text-sm font-semibold text-ink focus:border-crimson focus:outline-none"
+                      >
+                        <option value={30}>30 min</option>
+                        <option value={60}>1 hour</option>
+                        <option value={90}>1.5 hours</option>
+                        <option value={120}>2 hours</option>
+                        <option value={180}>3 hours</option>
+                        <option value={240}>4 hours</option>
+                        <option value={360}>6 hours</option>
+                        <option value={480}>8 hours</option>
+                        <option value={720}>12 hours</option>
+                        <option value={1440}>24 hours</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-ink-muted">
                     <span>
                       {(() => {
                         const start = new Date(slotInput);
                         if (Number.isNaN(start.getTime())) return "Pick a valid arrival date & time.";
-                        const end = new Date(start.getTime() + floor.settings.slotDurationMin * 60_000);
+                        const end = new Date(start.getTime() + durationMin * 60_000);
                         const fmt = (d: Date) =>
                           d.toLocaleString("en-IN", {
                             day: "2-digit",
@@ -497,7 +548,7 @@ export function LiveFloorPlanBooking({ initialData }: { initialData: Availabilit
                             const next = roundNextQuarter(new Date(Date.now() + p.mins * 60_000));
                             const val = toLocalDateTimeInput(next);
                             setSlotInput(val);
-                            void fetchFloor(val);
+                            void fetchFloor(val, durationMin);
                           }}
                           className="rounded-full border border-border-warm bg-card px-2 py-0.5 text-[10px] font-bold text-ink hover:border-crimson"
                         >

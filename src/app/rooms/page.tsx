@@ -38,9 +38,10 @@ export default async function RoomsPage() {
         `SELECT roomId, checkInDate, checkOutDate
          FROM RoomBooking
          WHERE status IN ('PENDING', 'CONFIRMED', 'CHECKED_IN')
-           AND checkInDate < ? AND checkOutDate > ?`
+           AND checkOutDate > ?
+         ORDER BY checkInDate ASC`
       )
-      .bind(checkOut, checkIn)
+      .bind(checkIn)
       .all<{ roomId: number; checkInDate: string; checkOutDate: string }>(),
   ]);
 
@@ -51,6 +52,9 @@ export default async function RoomsPage() {
       const id = Number(r.id);
       const isBooked = busy.some(
         (b) => Number(b.roomId) === id && dateRangesOverlap(checkIn, checkOut, b.checkInDate, b.checkOutDate)
+      );
+      const nextRow = busy.find(
+        (b) => Number(b.roomId) === id && b.checkInDate >= checkOut
       );
       return {
         id,
@@ -64,8 +68,11 @@ export default async function RoomsPage() {
           .split(",")
           .map((a) => a.trim())
           .filter(Boolean),
+        availableHours: String(r.availableHours ?? "24 hrs (Check-in / Check-out flexible)"),
+        maxStayNights: Number(r.maxStayNights ?? 14),
         description: String(r.description ?? ""),
         liveStatus: isBooked ? "BOOKED" : "AVAILABLE",
+        nextBookedFrom: !isBooked && nextRow ? nextRow.checkInDate : null,
       };
     });
 
@@ -114,7 +121,7 @@ export default async function RoomsPage() {
             AC, Non-AC &amp; Family Rooms in Nighoj
           </h1>
           <p className="mt-2 max-w-2xl text-base text-ink-muted">
-            Comfortable overnight stays right on Parner Road (MH SH 51) near Molika Devi College — ideal for families visiting Ranjankhalge, temple pilgrims, and wedding groups. Check live dates and reserve without creating an account.
+            Comfortable overnight stays right on Parner Road (MH SH 51) near Mulika Devi College — ideal for families visiting Ranjankhalge, temple pilgrims, and wedding groups. Check live dates and reserve without creating an account.
           </p>
         </div>
         <RoomsBookingClient

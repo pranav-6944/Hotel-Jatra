@@ -14,6 +14,8 @@ interface AdminRoom {
   maxGuests: number;
   pricePerNightInr: number;
   amenities: string;
+  availableHours: string;
+  maxStayNights: number;
   description: string;
   isAvailable: boolean;
 }
@@ -58,6 +60,8 @@ export function AdminRoomsTab({
   const [maxGuests, setMaxGuests] = useState("2");
   const [price, setPrice] = useState("1500");
   const [amenities, setAmenities] = useState("AC,WiFi,Hot Water,TV,Parking");
+  const [availableHours, setAvailableHours] = useState("24 hrs (Check-in / Check-out flexible)");
+  const [maxStayNights, setMaxStayNights] = useState("14");
 
   const loadRooms = useCallback(async () => {
     const res = await fetch("/api/admin/rooms", { cache: "no-store" });
@@ -84,6 +88,8 @@ export function AdminRoomsTab({
         maxGuests: Number(maxGuests),
         pricePerNightInr: Number(price),
         amenities: amenities.trim(),
+        availableHours: availableHours.trim(),
+        maxStayNights: Number(maxStayNights),
       }),
     });
     const d = (await res.json()) as { error?: string };
@@ -197,6 +203,21 @@ export function AdminRoomsTab({
           placeholder="AC,WiFi,TV,Hot Water,Parking"
           className="min-h-10 rounded-xl border border-border-warm px-3 text-sm sm:col-span-2"
         />
+        <input
+          value={availableHours}
+          onChange={(e) => setAvailableHours(e.target.value)}
+          placeholder="Available hours (e.g. 24 hrs / 12 PM–11 AM)"
+          className="min-h-10 rounded-xl border border-border-warm px-3 text-sm sm:col-span-3"
+        />
+        <input
+          type="number"
+          min={1}
+          max={30}
+          value={maxStayNights}
+          onChange={(e) => setMaxStayNights(e.target.value)}
+          placeholder="Max nights"
+          className="min-h-10 rounded-xl border border-border-warm px-3 text-sm"
+        />
         <div className="sm:col-span-4">
           <button
             type="submit"
@@ -228,10 +249,42 @@ export function AdminRoomsTab({
                 <div className="font-marathi text-xs text-crimson">{room.marathiName}</div>
               )}
               <div className="mt-0.5 text-xs font-semibold text-ink-muted tabular-nums">
-                {formatINR(room.pricePerNightInr)} / night · {room.amenities}
+                {formatINR(room.pricePerNightInr)} / night · {room.availableHours} · Max {room.maxStayNights} nights
               </div>
+              <div className="text-[11px] text-ink-muted">{room.amenities}</div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const raw = window.prompt(
+                    `Availability hours for ${room.name} (e.g. "24 hrs", "12 PM – 11 AM", "Day stay 10 AM – 6 PM"):`,
+                    room.availableHours
+                  );
+                  if (raw !== null && raw.trim().length >= 2) {
+                    void updateRoom(room.id, { availableHours: raw.trim() }, "Availability hours updated!");
+                  }
+                }}
+                className="rounded-full border border-border-warm px-3 py-1 text-xs font-bold text-ink hover:border-brass"
+              >
+                Edit Hours
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const raw = window.prompt(
+                    `Max online stay nights (1–30) for ${room.name}:`,
+                    String(room.maxStayNights)
+                  );
+                  const val = Number(raw);
+                  if (raw !== null && Number.isInteger(val) && val >= 1 && val <= 30) {
+                    void updateRoom(room.id, { maxStayNights: val }, "Max stay updated!");
+                  }
+                }}
+                className="rounded-full border border-border-warm px-3 py-1 text-xs font-bold text-ink hover:border-brass"
+              >
+                Max Nights
+              </button>
               <button
                 type="button"
                 onClick={() => {

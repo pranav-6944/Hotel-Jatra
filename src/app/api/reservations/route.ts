@@ -45,9 +45,10 @@ export async function POST(request: Request) {
 
   const startAt = new Date(input.startAt);
   const now = new Date();
+  const chosenDuration = input.durationMin ?? settings.slotDurationMin;
   const windowCheck = validateBookingWindow(startAt, now, {
     maxAdvanceHours: settings.maxAdvanceHours,
-    slotDurationMin: settings.slotDurationMin,
+    slotDurationMin: chosenDuration,
     gracePeriodMin: settings.gracePeriodMin,
   });
   if (!windowCheck.ok) {
@@ -184,6 +185,7 @@ export async function POST(request: Request) {
     guestPhone: input.guestPhone,
     partySize: input.partySize,
     startAtIso: startIso,
+    durationMin: chosenDuration,
     kidsMildOption: input.kidsMildOption,
     celebrationSetup: input.celebrationSetup,
     notes: input.notes,

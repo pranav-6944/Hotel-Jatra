@@ -62,7 +62,8 @@ export function dateRangesOverlap(
 export function validateStayWindow(
   checkIn: string,
   checkOut: string,
-  now: Date = new Date()
+  now: Date = new Date(),
+  maxNights: number = MAX_STAY_NIGHTS
 ): { ok: true; nights: number } | { ok: false; error: string } {
   if (!isValidIsoDate(checkIn) || !isValidIsoDate(checkOut)) {
     return { ok: false, error: "Select valid check-in and check-out dates." };
@@ -82,10 +83,10 @@ export function validateStayWindow(
   if (nights <= 0) {
     return { ok: false, error: "Check-out date must be after check-in date." };
   }
-  if (nights > MAX_STAY_NIGHTS) {
+  if (nights > maxNights) {
     return {
       ok: false,
-      error: `Online stay requests support up to ${MAX_STAY_NIGHTS} nights. Call us for longer stays.`,
+      error: `This room allows up to ${maxNights} ${maxNights === 1 ? "night" : "nights"} online. Call us for longer stays.`,
     };
   }
   return { ok: true, nights };

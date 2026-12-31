@@ -10,6 +10,8 @@ const patchRoomSchema = z.object({
   maxGuests: z.number().int().min(1).max(20).optional(),
   pricePerNightInr: z.number().int().min(200).max(50000).optional(),
   amenities: z.string().trim().max(240).optional(),
+  availableHours: z.string().trim().min(2).max(100).optional(),
+  maxStayNights: z.number().int().min(1).max(30).optional(),
   description: z.string().trim().max(300).optional(),
   isAvailable: z.boolean().optional(),
 });
@@ -46,6 +48,8 @@ export async function PATCH(
   if (d.maxGuests !== undefined) { sets.push("maxGuests = ?"); vals.push(d.maxGuests); }
   if (d.pricePerNightInr !== undefined) { sets.push("pricePerNightInr = ?"); vals.push(d.pricePerNightInr); }
   if (d.amenities !== undefined) { sets.push("amenities = ?"); vals.push(d.amenities); }
+  if (d.availableHours !== undefined) { sets.push("availableHours = ?"); vals.push(d.availableHours); }
+  if (d.maxStayNights !== undefined) { sets.push("maxStayNights = ?"); vals.push(d.maxStayNights); }
   if (d.description !== undefined) { sets.push("description = ?"); vals.push(d.description); }
   if (d.isAvailable !== undefined) { sets.push("isAvailable = ?"); vals.push(d.isAvailable ? 1 : 0); }
 

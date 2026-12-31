@@ -67,7 +67,7 @@ export function mapSettings(row: Record<string, unknown>): SettingsRow {
     phoneDisplay: String(row.phoneDisplay ?? "+91 88055 67456"),
     phoneTel: String(row.phoneTel ?? "+918805567456"),
     whatsappNumber: String(row.whatsappNumber ?? "918805567456"),
-    addressLine1: String(row.addressLine1 ?? "Near Molika Devi College, Parner Road (MH SH 51)"),
+    addressLine1: String(row.addressLine1 ?? "Near Mulika Devi College, Parner Road (MH SH 51)"),
     addressLine2: String(row.addressLine2 ?? "Nighoj, Tal. Parner, Dist. Ahilyanagar, Maharashtra"),
     hoursDisplay: String(row.hoursDisplay ?? "Open Daily · 11:00 AM – 12:00 AM"),
     homeDeliveryNote: String(row.homeDeliveryNote ?? "Home Delivery available around Nighoj via WhatsApp"),

@@ -815,22 +815,22 @@ export function AdminDashboardClient({
               />
             </div>
             <div>
-              <label className="block text-xs font-bold">Max Advance Hours (2–24)</label>
+              <label className="block text-xs font-bold">Max Advance Hours (2–72)</label>
               <input
                 type="number"
                 min={2}
-                max={24}
+                max={72}
                 value={settings.maxAdvanceHours}
                 onChange={(e) => setSettings({ ...settings, maxAdvanceHours: Number(e.target.value) })}
                 className="mt-1 min-h-10 w-full rounded-xl border border-border-warm px-3 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold">Slot Duration (Minutes)</label>
+              <label className="block text-xs font-bold">Default Table Slot (30–1440 Min)</label>
               <input
                 type="number"
-                min={45}
-                max={180}
+                min={30}
+                max={1440}
                 value={settings.slotDurationMin}
                 onChange={(e) => setSettings({ ...settings, slotDurationMin: Number(e.target.value) })}
                 className="mt-1 min-h-10 w-full rounded-xl border border-border-warm px-3 text-sm"

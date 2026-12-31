@@ -20,6 +20,13 @@ export const createReservationSchema = z.object({
     }),
   partySize: z.coerce.number().int().min(1).max(30),
   startAt: z.string().datetime({ offset: true }).or(z.string().min(16)),
+  durationMin: z.coerce
+    .number()
+    .int()
+    .refine((v) => [30, 60, 90, 120, 180, 240, 360, 480, 720, 1440].includes(v), {
+      message: "Choose a valid duration between 30 minutes and 24 hours.",
+    })
+    .optional(),
   kidsMildOption: z.boolean().optional().default(false),
   celebrationSetup: z.boolean().optional().default(false),
   notes: z.string().trim().max(300).optional().default(""),
@@ -79,7 +86,7 @@ export const adminSettingsPatchSchema = z.object({
   googleMapsUrl: z.string().trim().url().optional(),
   googleReviewUrl: z.string().trim().url().optional(),
   isSamplePricing: z.boolean().optional(),
-  maxAdvanceHours: z.coerce.number().int().min(2).max(24).optional(),
-  slotDurationMin: z.coerce.number().int().min(45).max(180).optional(),
+  maxAdvanceHours: z.coerce.number().int().min(2).max(72).optional(),
+  slotDurationMin: z.coerce.number().int().min(30).max(1440).optional(),
   gracePeriodMin: z.coerce.number().int().min(10).max(60).optional(),
 });

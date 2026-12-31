@@ -28,8 +28,11 @@ export interface PublicRoom {
   maxGuests: number;
   pricePerNightInr: number;
   amenities: string[];
+  availableHours?: string;
+  maxStayNights?: number;
   description: string;
   liveStatus: "AVAILABLE" | "BOOKED";
+  nextBookedFrom?: string | null;
 }
 
 interface RoomsPayload {
@@ -343,6 +346,15 @@ export function RoomsBookingClient({
                   {room.description && (
                     <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
                       {room.description}
+                    </p>
+                  )}
+                  <p className="mt-2 text-xs font-semibold text-ink">
+                    Availability: <span className="text-crimson">{room.availableHours ?? "24 hrs (Flexible)"}</span>{" "}
+                    <span className="text-ink-muted">· Up to {room.maxStayNights ?? 14} nights</span>
+                  </p>
+                  {available && room.nextBookedFrom && (
+                    <p className="mt-2 inline-flex rounded-full bg-amber-100 px-3 py-1 text-[11px] font-bold text-amber-900">
+                      Free for selected dates · Next booked from {room.nextBookedFrom}
                     </p>
                   )}
 

@@ -5,7 +5,7 @@ export const OUTSIDE_NIGHOJ_OPTION = "OUTSIDE_NIGHOJ";
 
 export const NIGHOJ_LOCALITIES = [
   "Nighoj Gavthan / Main Market",
-  "Molika Devi College Area (Parner Rd)",
+  "Mulika Devi College Area (Parner Rd)",
   "Malganga Devi Temple Area",
   "Ranjankhalge / Potholes Road",
   "Parner Road (SH 51 — Nighoj)",

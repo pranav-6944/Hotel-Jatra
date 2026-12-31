@@ -15,7 +15,7 @@ export async function GET(request: Request) {
   const checkIn = searchParams.get("checkIn") ?? today;
   const checkOut = searchParams.get("checkOut") ?? addDaysIsoDate(checkIn, 1);
 
-  const check = validateStayWindow(checkIn, checkOut);
+  const check = validateStayWindow(checkIn, checkOut, new Date(), 30);
   if (!check.ok) {
     return NextResponse.json({ error: check.error }, { status: 400 });
   }
@@ -32,9 +32,10 @@ export async function GET(request: Request) {
         `SELECT roomId, checkInDate, checkOutDate
          FROM RoomBooking
          WHERE status IN ('PENDING', 'CONFIRMED', 'CHECKED_IN')
-           AND checkInDate < ? AND checkOutDate > ?`
+           AND checkOutDate > ?
+         ORDER BY checkInDate ASC`
       )
-      .bind(checkOut, checkIn)
+      .bind(checkIn)
       .all<{ roomId: number; checkInDate: string; checkOutDate: string }>(),
   ]);
 
@@ -43,6 +44,9 @@ export async function GET(request: Request) {
     const id = Number(r.id);
     const isBooked = busy.some(
       (b) => Number(b.roomId) === id && dateRangesOverlap(checkIn, checkOut, b.checkInDate, b.checkOutDate)
+    );
+    const nextRow = busy.find(
+      (b) => Number(b.roomId) === id && b.checkInDate >= checkOut
     );
     return {
       id,
@@ -56,9 +60,12 @@ export async function GET(request: Request) {
         .split(",")
         .map((a) => a.trim())
         .filter(Boolean),
+      availableHours: String(r.availableHours ?? "24 hrs (Check-in / Check-out flexible)"),
+      maxStayNights: Number(r.maxStayNights ?? 14),
       description: String(r.description ?? ""),
       isAvailable: asBool(r.isAvailable),
       liveStatus: isBooked ? "BOOKED" : "AVAILABLE",
+      nextBookedFrom: !isBooked && nextRow ? nextRow.checkInDate : null,
     };
   });
 

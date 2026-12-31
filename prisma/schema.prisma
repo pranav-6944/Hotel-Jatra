@@ -18,7 +18,7 @@ model RestaurantSettings {
   phoneDisplay        String   @default("+91 88055 67456") // Directory listing — confirm active number
   phoneTel            String   @default("+918805567456")
   whatsappNumber      String   @default("918805567456")
-  addressLine1        String   @default("Near Molika Devi College, Parner Road (MH SH 51)")
+  addressLine1        String   @default("Near Mulika Devi College, Parner Road (MH SH 51)")
   addressLine2        String   @default("Nighoj, Tal. Parner, Dist. Ahilyanagar, Maharashtra")
   hoursDisplay        String   @default("Open Daily · 11:00 AM – 12:00 AM")
   homeDeliveryNote    String   @default("Home Delivery available around Nighoj via WhatsApp (confirm charges & area)")

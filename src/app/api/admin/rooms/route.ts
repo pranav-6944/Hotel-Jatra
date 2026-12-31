@@ -13,6 +13,8 @@ const createRoomSchema = z.object({
   maxGuests: z.number().int().min(1).max(20),
   pricePerNightInr: z.number().int().min(200).max(50000),
   amenities: z.string().trim().max(240).optional().default("AC,WiFi,Hot Water,TV,Parking"),
+  availableHours: z.string().trim().min(2).max(100).optional().default("24 hrs (Check-in / Check-out flexible)"),
+  maxStayNights: z.number().int().min(1).max(30).optional().default(14),
   description: z.string().trim().max(300).optional().default(""),
 });
 
@@ -46,6 +48,8 @@ export async function GET() {
       maxGuests: Number(r.maxGuests),
       pricePerNightInr: Number(r.pricePerNightInr),
       amenities: String(r.amenities ?? ""),
+      availableHours: String(r.availableHours ?? "24 hrs (Check-in / Check-out flexible)"),
+      maxStayNights: Number(r.maxStayNights ?? 14),
       description: String(r.description ?? ""),
       isAvailable: asBool(r.isAvailable),
     })),
@@ -86,8 +90,8 @@ export async function POST(request: Request) {
   try {
     const out = await db
       .prepare(
-        `INSERT INTO LodgingRoom (code, name, marathiName, roomType, maxGuests, pricePerNightInr, amenities, description, isAvailable, updatedAt)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`
+        `INSERT INTO LodgingRoom (code, name, marathiName, roomType, maxGuests, pricePerNightInr, amenities, availableHours, maxStayNights, description, isAvailable, updatedAt)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`
       )
       .bind(
         d.code,
@@ -97,6 +101,8 @@ export async function POST(request: Request) {
         d.maxGuests,
         d.pricePerNightInr,
         d.amenities,
+        d.availableHours,
+        d.maxStayNights,
         d.description,
         new Date().toISOString()
       )

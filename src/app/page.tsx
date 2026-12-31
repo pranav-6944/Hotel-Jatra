@@ -101,7 +101,7 @@ export default async function HomePage() {
       icon: Clock,
       title: "Open Late Till Midnight",
       marathi: "रात्री उशिरापर्यंत सुरू",
-      desc: "Convenient Parner Road (MH SH 51) stop near Molika Devi College with easy parking for highway travelers.",
+      desc: "Convenient Parner Road (MH SH 51) stop near Mulika Devi College with easy parking for highway travelers.",
     },
   ];
 
@@ -140,7 +140,7 @@ export default async function HomePage() {
         name: settings.name,
         alternateName: settings.marathiName,
         description:
-          "Authentic Maharashtrian family restaurant and thali house near Molika Devi College, Parner Road (MH SH 51), Nighoj, Ahilyanagar.",
+          "Authentic Maharashtrian family restaurant and thali house near Mulika Devi College, Parner Road (MH SH 51), Nighoj, Ahilyanagar.",
         image: [
           `${SITE_URL}/images/hero-feast.jpg`,
           `${SITE_URL}/images/thali-overhead.jpg`,
@@ -306,7 +306,7 @@ export default async function HomePage() {
                 Built for Families, Celebrations &amp; Late-Night Travelers
               </h2>
               <p className="mt-4 text-base leading-relaxed text-ink-muted">
-                Situated on Parner Road (MH SH 51) near Molika Devi College in Nighoj,{" "}
+                Situated on Parner Road (MH SH 51) near Mulika Devi College in Nighoj,{" "}
                 <strong>{settings.name}</strong> serves freshly ground village masala thalis alongside mild pure-veg comfort food — a favorite stop near Nighoj&apos;s famous Ranjankhalge (Potholes) and Malganga Devi Temple.
               </p>
 
