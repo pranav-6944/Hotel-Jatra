@@ -411,7 +411,7 @@ export function LiveFloorPlanBooking({ initialData }: { initialData: Availabilit
               initial={{ opacity: 0, scale: 0.95, y: 16 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 12 }}
-              className="w-full max-w-lg rounded-3xl border border-border-warm bg-card p-6 shadow-2xl sm:p-7"
+              className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-border-warm bg-card p-5 shadow-2xl sm:p-7"
             >
               <div className="flex items-start justify-between gap-3">
                 <div>
@@ -446,6 +446,67 @@ export function LiveFloorPlanBooking({ initialData }: { initialData: Availabilit
                   className="hidden"
                   aria-hidden="true"
                 />
+
+                {/* Day & Time-Window Picker directly inside the modal */}
+                <div className="rounded-2xl border border-brass/35 bg-brass-soft/35 p-3.5">
+                  <label htmlFor="modalSlotPicker" className="block text-xs font-bold text-ink">
+                    Day &amp; Arrival Time * (Next {floor.settings.maxAdvanceHours} hours)
+                  </label>
+                  <input
+                    id="modalSlotPicker"
+                    type="datetime-local"
+                    required
+                    min={minDateTime}
+                    max={maxDateTime}
+                    value={slotInput}
+                    onChange={(e) => {
+                      setSlotInput(e.target.value);
+                      if (e.target.value) void fetchFloor(e.target.value);
+                    }}
+                    className="mt-1 min-h-10 w-full rounded-xl border border-border-warm bg-white px-3 text-sm font-semibold text-ink focus:border-crimson focus:outline-none"
+                  />
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-ink-muted">
+                    <span>
+                      {(() => {
+                        const start = new Date(slotInput);
+                        if (Number.isNaN(start.getTime())) return "Pick a valid arrival date & time.";
+                        const end = new Date(start.getTime() + floor.settings.slotDurationMin * 60_000);
+                        const fmt = (d: Date) =>
+                          d.toLocaleString("en-IN", {
+                            day: "2-digit",
+                            month: "short",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          });
+                        return `Slot: ${fmt(start)} → ${end.toLocaleTimeString("en-IN", {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}`;
+                      })()}
+                    </span>
+                    <div className="flex gap-1">
+                      {[
+                        { label: "Now", mins: 0 },
+                        { label: "+1h", mins: 60 },
+                        { label: "+3h", mins: 180 },
+                      ].map((p) => (
+                        <button
+                          key={p.label}
+                          type="button"
+                          onClick={() => {
+                            const next = roundNextQuarter(new Date(Date.now() + p.mins * 60_000));
+                            const val = toLocalDateTimeInput(next);
+                            setSlotInput(val);
+                            void fetchFloor(val);
+                          }}
+                          className="rounded-full border border-border-warm bg-card px-2 py-0.5 text-[10px] font-bold text-ink hover:border-crimson"
+                        >
+                          {p.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>

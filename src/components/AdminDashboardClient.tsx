@@ -407,6 +407,12 @@ export function AdminDashboardClient({
               Export Excel (CSV)
             </a>
             <Link
+              href="/"
+              className="rounded-full border border-brass-light/50 px-4 py-2 text-xs font-bold text-brass-light hover:bg-brass-light hover:text-espresso"
+            >
+              View Website
+            </Link>
+            <Link
               href="/book"
               className="rounded-full border border-ivory/25 px-4 py-2 text-xs font-bold hover:border-brass-light hover:text-brass-light"
             >

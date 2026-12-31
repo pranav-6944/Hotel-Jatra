@@ -3,7 +3,7 @@
 ## Architecture & Live Deployment
 - **Root:** `C:\Users\prana_b2roblq\Downloads\Main Projects\Hotel-Jatra-App`
 - **GitHub Repo:** `https://github.com/pranav-6944/Hotel-Jatra` (`main`)
-- **Live Cloudflare Worker URL:** `https://hotel-jatra.pranavlamkhade21.workers.dev` (Version `61c6fc3c-f637-4204-a2dd-b13bb2bb0b50`, 1211.93 KiB gzipped, 147ms startup)
+- **Live Cloudflare Worker URL:** `https://hotel-jatra.pranavlamkhade21.workers.dev` (Version `469d252d-0f25-4560-b6d2-a40460c85dee`, 1214.61 KiB gzipped, 127ms startup)
 - **Cloudflare D1 Database:** `hotel-jatra-db` (`b9071bdd-b049-4368-b7af-c9ab507d20e4`, binding `DB`) — seeded with 6 categories, 21 dishes, 13 dining tables, 1 settings row, and 1 owner account.
 - **Previous static backup:** `C:\Users\prana_b2roblq\Downloads\Main Projects\Hotel-Jatra` (~1.09 MB, untouched).
 - **Stack:** Next.js 15 App Router, React 19, TypeScript (`strict: true`), Tailwind CSS v4, Framer Motion 12, Lucide icons, Zod, `@opennextjs/cloudflare` 1.21.2, native Cloudflare D1 SQL (`src/lib/d1.ts`, zero Prisma WASM in Worker bundle). `prisma/schema.prisma` + `migrations/0001_init.sql` kept as schema source of truth.
@@ -104,6 +104,20 @@
 - Public APIs: `GET /api/rooms?checkIn=&checkOut=` (live availability) and `POST /api/rooms/bookings` (CSRF, honeypot, rate limit, atomic conditional SQL double-booking & overlapping-phone guard, SHA-256 manage token hash, WhatsApp confirmation URL).
 - Admin APIs (auth + CSRF gated): `GET/POST /api/admin/rooms`, `PATCH/DELETE /api/admin/rooms/[id]`, `PATCH /api/admin/rooms/bookings/[id]`.
 - UI: `src/app/rooms/page.tsx` (`LodgingBusiness` + `HotelRoom` JSON-LD, `canonical: "/rooms"`), `src/components/RoomsBookingClient.tsx` (date & guest filter, live status badges, zero-login modal + WhatsApp handoff), `src/components/AdminRoomsTab.tsx` (add/edit tariff/pause/delete rooms + manage bookings), `Rooms` nav link in `SiteShell.tsx`, homepage lodging banner in `src/app/page.tsx`, plus `/rooms` in `sitemap.ts` and `public/llms.txt`.
+
+## Nighoj-Only Home Delivery Restriction & Order Limits (Pass 15)
+- Added `src/lib/delivery-rules.ts` + `tests/delivery-rules.test.ts`:
+  - Strict locality allow-list (6 Nighoj zones + `Outside Nighoj / Another Village` immediate rejection).
+  - Official India Post PIN check: **`414306`** only (Nighoj S.O., Tal. Parner, Dist. Ahilyanagar — verified via `maharashtra.gov.in` & `pincode.net.in`).
+  - Order limits: **min `₹250`**, **max `25` items** per online Home Delivery order, plus mandatory confirmation checkbox.
+  - `Takeaway / Self-Pickup Parcel` remains open to visitors from any village.
+- Updated `src/lib/whatsapp.ts` (`formatOrderBagMessage`) to print selected Nighoj locality & PIN in the owner's WhatsApp order summary, and `src/components/MenuCatalogClient.tsx` to block/disable rejected orders before WhatsApp opens.
+
+## Table Modal Time Picker & Persistent Owner Dashboard Link (Pass 16)
+- Updated `src/components/LiveFloorPlanBooking.tsx`: added a **Day & Arrival Time** picker (`datetime-local`, 24h bounds, live `Start → End` slot window preview, `Now / +1h / +3h` quick buttons) directly inside the table booking popup modal synced with live floor availability.
+- Added `GET /api/admin/auth/me` (`src/app/api/admin/auth/me/route.ts`, `Cache-Control: no-store`, returns `{ authenticated, name?, role? }`).
+- Updated `src/components/SiteShell.tsx` (`SiteHeader`): automatically shows a highlighted **`Dashboard`** button (desktop & mobile menu) linking to `/admin` whenever the owner/staff is logged in, so they can browse the entire public website and jump right back to the console.
+- Updated `src/components/AdminDashboardClient.tsx`: added a **`View Website`** button (`href="/"`) in the dashboard header.
 
 ## Key Files
 - `wrangler.jsonc` & `open-next.config.ts` — Cloudflare Workers + D1 + static assets + observability/traces enabled.

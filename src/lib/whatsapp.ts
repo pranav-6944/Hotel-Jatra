@@ -53,6 +53,8 @@ export function formatOrderBagMessage(input: {
   orderType: "Home Delivery" | "Takeaway / Parcel";
   guestName?: string;
   guestPhone?: string;
+  deliveryLocality?: string;
+  deliveryPin?: string;
   deliveryAddress?: string;
   paymentMethod?: "Cash on Delivery" | "UPI on Delivery";
   notes?: string;
@@ -68,6 +70,7 @@ export function formatOrderBagMessage(input: {
     input.orderRef ? `Order Ref: ${input.orderRef}` : "",
     input.guestName ? `Customer: ${input.guestName}` : "",
     input.guestPhone ? `Mobile: +91 ${input.guestPhone}` : "",
+    input.deliveryLocality ? `Area: ${input.deliveryLocality}${input.deliveryPin ? ` (PIN ${input.deliveryPin})` : ""}` : "",
     input.deliveryAddress ? `Delivery Address: ${input.deliveryAddress}` : "",
     input.paymentMethod ? `Payment: ${input.paymentMethod}` : "",
     "",

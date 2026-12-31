@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { MapPin, Menu, MessageCircle, Phone, ShieldCheck, Truck, UtensilsCrossed, CalendarCheck, X } from "lucide-react";
+import { LayoutDashboard, MapPin, Menu, MessageCircle, Phone, ShieldCheck, Truck, UtensilsCrossed, CalendarCheck, X } from "lucide-react";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 
 export interface PublicSiteSettings {
@@ -42,6 +42,22 @@ const NAV_ITEMS = [
 
 export function SiteHeader({ settings }: { settings: PublicSiteSettings }) {
   const [open, setOpen] = useState(false);
+  const [staffAuthed, setStaffAuthed] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/admin/auth/me", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : { authenticated: false }))
+      .then((d: { authenticated?: boolean }) => {
+        if (active && d.authenticated) setStaffAuthed(true);
+      })
+      .catch(() => {
+        // Ignore transient network errors for optional dashboard badge
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <header className="no-print sticky top-0 z-50 border-b border-brass-light/20 bg-espresso/95 text-ivory backdrop-blur-md">
@@ -76,13 +92,23 @@ export function SiteHeader({ settings }: { settings: PublicSiteSettings }) {
         </nav>
 
         <div className="flex items-center gap-2.5">
-          <Link
-            href="/admin/login"
-            className="hidden md:inline-flex min-h-10 items-center gap-1.5 rounded-full border border-ivory/30 px-4 text-xs font-bold text-ivory transition hover:border-brass-light hover:text-brass-light"
-          >
-            <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-            Staff Login
-          </Link>
+          {staffAuthed ? (
+            <Link
+              href="/admin"
+              className="hidden md:inline-flex min-h-10 items-center gap-1.5 rounded-full border border-brass-light/60 bg-brass-light/15 px-4 text-xs font-bold text-brass-light transition hover:bg-brass-light hover:text-espresso"
+            >
+              <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
+              Dashboard
+            </Link>
+          ) : (
+            <Link
+              href="/admin/login"
+              className="hidden md:inline-flex min-h-10 items-center gap-1.5 rounded-full border border-ivory/30 px-4 text-xs font-bold text-ivory transition hover:border-brass-light hover:text-brass-light"
+            >
+              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+              Staff Login
+            </Link>
+          )}
           <Link
             href="/book"
             className="hidden sm:inline-flex min-h-10 items-center rounded-full bg-brass-light px-5 text-sm font-bold text-espresso transition hover:-translate-y-0.5 hover:bg-[#f2ca7d]"
@@ -124,11 +150,18 @@ export function SiteHeader({ settings }: { settings: PublicSiteSettings }) {
                 </Link>
               ))}
               <Link
-                href="/admin/login"
+                href={staffAuthed ? "/admin" : "/admin/login"}
                 onClick={() => setOpen(false)}
-                className="rounded-lg px-3 py-2.5 text-base font-semibold text-brass-light hover:bg-ivory/10"
+                className="inline-flex items-center gap-2 rounded-lg px-3 py-2.5 text-base font-semibold text-brass-light hover:bg-ivory/10"
               >
-                Staff Login / Create Account
+                {staffAuthed ? (
+                  <>
+                    <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
+                    Owner Dashboard
+                  </>
+                ) : (
+                  "Staff Login / Create Account"
+                )}
               </Link>
               <a
                 href={buildWhatsAppUrl(

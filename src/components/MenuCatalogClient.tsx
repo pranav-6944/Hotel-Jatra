@@ -19,6 +19,14 @@ import {
   ToggleSquash,
   VelocityTiltCard,
 } from "./MotionPrimitives";
+import {
+  ALLOWED_DELIVERY_PIN,
+  MAX_DELIVERY_ITEMS,
+  MIN_DELIVERY_ORDER_INR,
+  NIGHOJ_LOCALITIES,
+  OUTSIDE_NIGHOJ_OPTION,
+  validateHomeDeliveryOrder,
+} from "@/lib/delivery-rules";
 import { buildWhatsAppUrl, formatINR, formatOrderBagMessage } from "@/lib/whatsapp";
 import type { PublicSiteSettings } from "./SiteShell";
 
@@ -41,7 +49,10 @@ export function MenuCatalogClient({
   const [bagOpen, setBagOpen] = useState(false);
   const [orderType, setOrderType] = useState<"Home Delivery" | "Takeaway / Parcel">("Home Delivery");
   const [guestName, setGuestName] = useState("");
+  const [deliveryLocality, setDeliveryLocality] = useState<string>(NIGHOJ_LOCALITIES[0]);
+  const [deliveryPin, setDeliveryPin] = useState("");
   const [deliveryAddress, setDeliveryAddress] = useState("");
+  const [confirmedInsideNighoj, setConfirmedInsideNighoj] = useState(false);
   const [guestPhone, setGuestPhone] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<"Cash on Delivery" | "UPI on Delivery">("Cash on Delivery");
   const [orderNotes, setOrderNotes] = useState("");
@@ -118,6 +129,8 @@ export function MenuCatalogClient({
         orderType,
         guestName: guestName.trim(),
         guestPhone: cleanPhone,
+        deliveryLocality: orderType === "Home Delivery" ? deliveryLocality : undefined,
+        deliveryPin: orderType === "Home Delivery" ? deliveryPin.replace(/\D/g, "") : undefined,
         deliveryAddress: orderType === "Home Delivery" ? deliveryAddress.trim() : undefined,
         paymentMethod,
         notes: orderNotes.trim() || undefined,
@@ -144,9 +157,20 @@ export function MenuCatalogClient({
       setCheckoutError("Enter a valid 10-digit Indian mobile number.");
       return;
     }
-    if (orderType === "Home Delivery" && deliveryAddress.trim().length < 5) {
-      setCheckoutError("Enter your delivery address or nearby landmark in Nighoj.");
-      return;
+    if (orderType === "Home Delivery") {
+      const ruleCheck = validateHomeDeliveryOrder({
+        orderType,
+        locality: deliveryLocality,
+        pinCode: deliveryPin,
+        address: deliveryAddress,
+        subtotalInr: bagTotal,
+        itemsCount: bagCount,
+        confirmedInsideNighoj,
+      });
+      if (!ruleCheck.ok) {
+        setCheckoutError(ruleCheck.error);
+        return;
+      }
     }
     const ref = `HJ-ORD-${Math.floor(1000 + Math.random() * 9000)}`;
     const url = buildCheckoutUrl(ref);
@@ -593,19 +617,117 @@ export function MenuCatalogClient({
                       </div>
 
                       {orderType === "Home Delivery" && (
-                        <div>
-                          <label htmlFor="deliveryAddr" className="block text-xs font-bold text-ink">
-                            Delivery Address / Landmark *
-                          </label>
-                          <textarea
-                            id="deliveryAddr"
-                            rows={2}
-                            required
-                            value={deliveryAddress}
-                            onChange={(e) => setDeliveryAddress(e.target.value)}
-                            placeholder="House/shop, road or nearby landmark in Nighoj..."
-                            className="mt-1 w-full rounded-xl border border-border-warm bg-white px-3 py-2 text-sm"
-                          />
+                        <div className="space-y-3 rounded-2xl border border-amber-300/70 bg-amber-50/70 p-3">
+                          <div className="text-[11px] font-bold text-amber-950">
+                            Home Delivery Limits: Nighoj Only (PIN {ALLOWED_DELIVERY_PIN}) · Min {formatINR(MIN_DELIVERY_ORDER_INR)} · Max {MAX_DELIVERY_ITEMS} items
+                          </div>
+
+                          <div>
+                            <label htmlFor="deliveryLocality" className="block text-xs font-bold text-ink">
+                              Delivery Area / Locality *
+                            </label>
+                            <select
+                              id="deliveryLocality"
+                              value={deliveryLocality}
+                              onChange={(e) => {
+                                setDeliveryLocality(e.target.value);
+                                setCheckoutError("");
+                              }}
+                              className="mt-1 min-h-10 w-full rounded-xl border border-border-warm bg-white px-3 text-sm"
+                            >
+                              {NIGHOJ_LOCALITIES.map((loc) => (
+                                <option key={loc} value={loc}>
+                                  {loc}
+                                </option>
+                              ))}
+                              <option value={OUTSIDE_NIGHOJ_OPTION}>
+                                Outside Nighoj / Another Village
+                              </option>
+                            </select>
+                          </div>
+
+                          {deliveryLocality === OUTSIDE_NIGHOJ_OPTION ? (
+                            <div role="alert" className="space-y-2 rounded-xl bg-red-100 p-3 text-xs font-bold text-red-900">
+                              <p>
+                                Order rejected: Home Delivery is strictly available ONLY inside Nighoj village (PIN {ALLOWED_DELIVERY_PIN}). Outside-village deliveries are not accepted.
+                              </p>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setOrderType("Takeaway / Parcel");
+                                  setCheckoutError("");
+                                }}
+                                className="rounded-full bg-espresso px-3 py-1.5 text-[11px] font-bold text-brass-light"
+                              >
+                                Switch to Takeaway / Self-Pickup
+                              </button>
+                            </div>
+                          ) : (
+                            <>
+                              <div>
+                                <label htmlFor="deliveryPin" className="block text-xs font-bold text-ink">
+                                  PIN Code * (Nighoj Only: {ALLOWED_DELIVERY_PIN})
+                                </label>
+                                <input
+                                  id="deliveryPin"
+                                  type="text"
+                                  inputMode="numeric"
+                                  maxLength={6}
+                                  required
+                                  value={deliveryPin}
+                                  onChange={(e) => {
+                                    setDeliveryPin(e.target.value.replace(/\D/g, "").slice(0, 6));
+                                    setCheckoutError("");
+                                  }}
+                                  placeholder="Enter 414306"
+                                  className="mt-1 min-h-10 w-full rounded-xl border border-border-warm bg-white px-3 text-sm tabular-nums"
+                                />
+                                {deliveryPin.length === 6 && deliveryPin !== ALLOWED_DELIVERY_PIN && (
+                                  <p role="alert" className="mt-1 text-[11px] font-bold text-red-800">
+                                    PIN {deliveryPin} is outside Nighoj — delivery rejected. Only {ALLOWED_DELIVERY_PIN} is accepted.
+                                  </p>
+                                )}
+                              </div>
+
+                              <div>
+                                <label htmlFor="deliveryAddr" className="block text-xs font-bold text-ink">
+                                  House / Landmark Inside Nighoj *
+                                </label>
+                                <textarea
+                                  id="deliveryAddr"
+                                  rows={2}
+                                  required
+                                  value={deliveryAddress}
+                                  onChange={(e) => setDeliveryAddress(e.target.value)}
+                                  placeholder="House/shop, road or nearby landmark inside Nighoj..."
+                                  className="mt-1 w-full rounded-xl border border-border-warm bg-white px-3 py-2 text-sm"
+                                />
+                              </div>
+
+                              <label className="flex items-start gap-2 text-[11px] font-semibold text-ink">
+                                <input
+                                  type="checkbox"
+                                  checked={confirmedInsideNighoj}
+                                  onChange={(e) => setConfirmedInsideNighoj(e.target.checked)}
+                                  className="mt-0.5 h-4 w-4 accent-crimson"
+                                />
+                                <span>
+                                  I confirm my address is inside Nighoj village limits (PIN {ALLOWED_DELIVERY_PIN}). Outside orders will be rejected.
+                                </span>
+                              </label>
+                            </>
+                          )}
+
+                          {bagTotal < MIN_DELIVERY_ORDER_INR && (
+                            <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-[11px] font-bold text-red-800">
+                              Minimum for Home Delivery is {formatINR(MIN_DELIVERY_ORDER_INR)}. Add {formatINR(MIN_DELIVERY_ORDER_INR - bagTotal)} more or switch to Takeaway.
+                            </p>
+                          )}
+                          {bagCount > MAX_DELIVERY_ITEMS && (
+                            <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-[11px] font-bold text-red-800">
+                              Limit exceeded: max {MAX_DELIVERY_ITEMS} items per online delivery. Call us for bulk orders.
+                            </p>
+                          )}
                         </div>
                       )}
 
@@ -661,7 +783,14 @@ export function MenuCatalogClient({
                   <button
                     type="submit"
                     form="deliveryCheckoutForm"
-                    className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-whatsapp text-sm font-bold text-white transition hover:bg-whatsapp-hover"
+                    disabled={
+                      orderType === "Home Delivery" &&
+                      (deliveryLocality === OUTSIDE_NIGHOJ_OPTION ||
+                        (deliveryPin.length === 6 && deliveryPin !== ALLOWED_DELIVERY_PIN) ||
+                        bagTotal < MIN_DELIVERY_ORDER_INR ||
+                        bagCount > MAX_DELIVERY_ITEMS)
+                    }
+                    className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-whatsapp text-sm font-bold text-white transition hover:bg-whatsapp-hover disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600"
                   >
                     <MessageCircle className="h-4 w-4" aria-hidden="true" />
                     Place {orderType} Order on WhatsApp
