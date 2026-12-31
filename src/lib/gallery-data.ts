@@ -3,7 +3,7 @@ export interface GalleryPhoto {
   src: string;
   title: string;
   marathi: string;
-  category: "Thalis & Curries" | "Breads & Handi" | "Dining Hall";
+  category: string;
   caption: string;
   featuredInCarousel: boolean;
 }

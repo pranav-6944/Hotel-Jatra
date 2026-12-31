@@ -5,15 +5,21 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   BedDouble,
+  ChevronDown,
+  ChevronUp,
   Download,
+  Image as ImageIcon,
   LayoutGrid,
   LogOut,
   MessageCircle,
   RefreshCw,
+  Search,
   Settings,
   Utensils,
+  X,
 } from "lucide-react";
 import { buildWhatsAppUrl, formatINR } from "@/lib/whatsapp";
+import { AdminGalleryTab } from "./AdminGalleryTab";
 import { AdminRoomsTab } from "./AdminRoomsTab";
 import { HoldToConfirmButton } from "./MotionPrimitives";
 
@@ -71,7 +77,7 @@ interface AdminSettings {
 const DEFAULT_TABLE_ZONES = ["Family Hall", "AC Section", "Garden Area", "Celebration"] as const;
 const CUSTOM_OPTION = "__CUSTOM__";
 
-type TabId = "bookings" | "tables" | "menu" | "rooms" | "settings";
+type TabId = "bookings" | "tables" | "menu" | "rooms" | "gallery" | "settings";
 
 export function AdminDashboardClient({
   staffName,
@@ -98,6 +104,10 @@ export function AdminDashboardClient({
   const [newDishPrice, setNewDishPrice] = useState("250");
   const [newDishDiet, setNewDishDiet] = useState<"veg" | "nonveg">("veg");
   const [newDishCat, setNewDishCat] = useState("");
+  const [menuSearch, setMenuSearch] = useState("");
+  const [menuCatFilter, setMenuCatFilter] = useState<string>("all");
+  const [menuStatusFilter, setMenuStatusFilter] = useState<"all" | "veg" | "nonveg" | "available" | "soldout">("all");
+  const [collapsedCats, setCollapsedCats] = useState<Record<number, boolean>>({});
   const [customCatName, setCustomCatName] = useState("");
   const [customCatMarathi, setCustomCatMarathi] = useState("");
   const [newTableCode, setNewTableCode] = useState("");
@@ -532,6 +542,7 @@ export function AdminDashboardClient({
             { id: "tables", label: "Tables & Holds", icon: LayoutGrid },
             { id: "menu", label: "Menu & Sold Out", icon: Utensils },
             { id: "rooms", label: "Rooms & Lodging", icon: BedDouble },
+            { id: "gallery", label: "Gallery & Videos", icon: ImageIcon },
             { id: "settings", label: "Owner & 24h Rules", icon: Settings },
           ].map((t) => (
             <button
@@ -800,48 +811,288 @@ export function AdminDashboardClient({
               )}
             </form>
 
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {menuItems.map((m) => (
-                <div key={m.id} className="flex flex-col justify-between gap-3 rounded-2xl border border-border-warm bg-card p-4">
-                  <div>
-                    <div className="text-sm font-bold">{m.name}</div>
-                    <div className="text-xs text-ink-muted">{m.category.name} · {formatINR(m.priceInr)}</div>
+            {(() => {
+              const q = menuSearch.trim().toLowerCase();
+              const filtered = menuItems.filter((m) => {
+                if (menuCatFilter !== "all" && String(m.category.id) !== menuCatFilter) return false;
+                if (menuStatusFilter === "veg" && m.dietType !== "veg") return false;
+                if (menuStatusFilter === "nonveg" && m.dietType !== "nonveg") return false;
+                if (menuStatusFilter === "available" && !m.isAvailable) return false;
+                if (menuStatusFilter === "soldout" && m.isAvailable) return false;
+                if (q) {
+                  const hay = `${m.name} ${m.marathiName} ${m.category.name}`.toLowerCase();
+                  if (!hay.includes(q)) return false;
+                }
+                return true;
+              });
+
+              const grouped = new Map<number, { id: number; name: string; items: AdminMenuItem[] }>();
+              for (const c of categories) {
+                grouped.set(c.id, { id: c.id, name: c.name, items: [] });
+              }
+              for (const item of filtered) {
+                const existing = grouped.get(item.category.id);
+                if (existing) existing.items.push(item);
+                else grouped.set(item.category.id, { id: item.category.id, name: item.category.name, items: [item] });
+              }
+              const groups = Array.from(grouped.values()).filter((g) => g.items.length > 0);
+              const soldOutCount = menuItems.filter((m) => !m.isAvailable).length;
+              const allCollapsed = groups.length > 0 && groups.every((g) => Boolean(collapsedCats[g.id]));
+
+              return (
+                <div className="space-y-4">
+                  {/* Search & Filter Toolbar */}
+                  <div className="space-y-3 rounded-2xl border border-border-warm bg-card p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="relative min-w-[220px] flex-1">
+                        <Search
+                          className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-ink-muted"
+                          aria-hidden="true"
+                        />
+                        <input
+                          type="search"
+                          value={menuSearch}
+                          onChange={(e) => setMenuSearch(e.target.value)}
+                          placeholder="Search dish name (English किंवा मराठी)..."
+                          aria-label="Search menu items"
+                          className="min-h-10 w-full rounded-xl border border-border-warm bg-ivory pr-9 pl-9 text-sm focus:border-crimson focus:outline-none"
+                        />
+                        {menuSearch && (
+                          <button
+                            type="button"
+                            onClick={() => setMenuSearch("")}
+                            aria-label="Clear search"
+                            className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full p-0.5 text-ink-muted hover:text-ink"
+                          >
+                            <X className="h-4 w-4" />
+                          </button>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-ink-muted tabular-nums">
+                        <span>
+                          Showing <strong className="text-ink">{filtered.length}</strong> / {menuItems.length}
+                        </span>
+                        {soldOutCount > 0 && (
+                          <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-red-800">
+                            {soldOutCount} Sold Out
+                          </span>
+                        )}
+                        {groups.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const next: Record<number, boolean> = {};
+                              if (!allCollapsed) {
+                                for (const g of groups) next[g.id] = true;
+                              }
+                              setCollapsedCats(next);
+                            }}
+                            className="rounded-full border border-border-warm bg-ivory px-3 py-1 text-[11px] font-bold text-ink hover:border-crimson"
+                          >
+                            {allCollapsed ? "Expand All" : "Collapse All"}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Diet & Status Quick Filters */}
+                    <div className="flex flex-wrap gap-1.5">
+                      {(
+                        [
+                          { id: "all", label: "All Status" },
+                          { id: "veg", label: "Veg" },
+                          { id: "nonveg", label: "Non-Veg" },
+                          { id: "available", label: "Available" },
+                          { id: "soldout", label: `Sold Out (${soldOutCount})` },
+                        ] as const
+                      ).map((pill) => (
+                        <button
+                          key={pill.id}
+                          type="button"
+                          onClick={() => setMenuStatusFilter(pill.id)}
+                          className={`rounded-full px-3 py-1 text-xs font-bold transition ${
+                            menuStatusFilter === pill.id
+                              ? "bg-crimson text-white"
+                              : "border border-border-warm bg-ivory text-ink-muted hover:border-crimson hover:text-ink"
+                          }`}
+                        >
+                          {pill.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    {/* Category Filter Pills */}
+                    <div className="flex gap-1.5 overflow-x-auto pb-1 sm:flex-wrap" role="group" aria-label="Filter by menu category">
+                      <button
+                        type="button"
+                        onClick={() => setMenuCatFilter("all")}
+                        className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold transition ${
+                          menuCatFilter === "all"
+                            ? "bg-espresso text-brass-light"
+                            : "border border-border-warm bg-ivory text-ink-muted hover:border-espresso"
+                        }`}
+                      >
+                        All Categories ({menuItems.length})
+                      </button>
+                      {categories.map((c) => {
+                        const count = menuItems.filter((m) => m.category.id === c.id).length;
+                        return (
+                          <button
+                            key={c.id}
+                            type="button"
+                            onClick={() => setMenuCatFilter(String(c.id))}
+                            className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold transition ${
+                              menuCatFilter === String(c.id)
+                                ? "bg-espresso text-brass-light"
+                                : "border border-border-warm bg-ivory text-ink-muted hover:border-espresso"
+                            }`}
+                          >
+                            {c.name} ({count})
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const raw = window.prompt(`New price (INR) for ${m.name}:`, String(m.priceInr));
-                        if (raw !== null) void updateDishPrice(m, Number(raw));
-                      }}
-                      className="rounded-full border border-border-warm px-3 py-1 text-xs font-bold text-ink hover:border-brass"
-                    >
-                      Edit ₹
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => toggleDishAvailability(m)}
-                      className={`rounded-full px-3 py-1 text-xs font-bold ${
-                        m.isAvailable ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800"
-                      }`}
-                    >
-                      {m.isAvailable ? "Available" : "Sold Out"}
-                    </button>
-                    <HoldToConfirmButton
-                      onConfirm={() => void deleteDish(m)}
-                      label="Hold to Delete"
-                      holdingLabel="Keep holding..."
-                      className="rounded-full border border-red-200 px-3 py-1 text-xs font-bold text-red-700 hover:bg-red-50"
-                    />
-                  </div>
+
+                  {/* Categorized Collapsible Sections */}
+                  {groups.length === 0 ? (
+                    <div className="rounded-2xl border border-dashed border-border-warm bg-card p-10 text-center text-sm text-ink-muted">
+                      No dishes match your search or filters.{" "}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMenuSearch("");
+                          setMenuCatFilter("all");
+                          setMenuStatusFilter("all");
+                        }}
+                        className="font-bold text-crimson underline"
+                      >
+                        Reset filters
+                      </button>
+                    </div>
+                  ) : (
+                    groups.map((group) => {
+                      const isCollapsed = !q && menuCatFilter === "all" && Boolean(collapsedCats[group.id]);
+                      const groupSoldOut = group.items.filter((i) => !i.isAvailable).length;
+                      return (
+                        <section
+                          key={group.id}
+                          className="overflow-hidden rounded-2xl border border-border-warm bg-card shadow-sm"
+                        >
+                          <button
+                            type="button"
+                            aria-expanded={!isCollapsed}
+                            onClick={() =>
+                              setCollapsedCats((prev) => ({ ...prev, [group.id]: !isCollapsed }))
+                            }
+                            className="flex w-full items-center justify-between gap-3 bg-sand/75 px-4 py-3 text-left transition hover:bg-sand"
+                          >
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h3 className="font-display text-lg font-bold text-ink">{group.name}</h3>
+                              <span className="rounded-full bg-espresso/10 px-2.5 py-0.5 text-[11px] font-bold text-ink tabular-nums">
+                                {group.items.length} {group.items.length === 1 ? "item" : "items"}
+                              </span>
+                              {groupSoldOut > 0 && (
+                                <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-[11px] font-bold text-red-800">
+                                  {groupSoldOut} sold out
+                                </span>
+                              )}
+                            </div>
+                            <span className="inline-flex items-center gap-1 text-xs font-bold text-ink-muted">
+                              {isCollapsed ? "Show" : "Hide"}
+                              {isCollapsed ? (
+                                <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                              ) : (
+                                <ChevronUp className="h-4 w-4" aria-hidden="true" />
+                              )}
+                            </span>
+                          </button>
+
+                          {!isCollapsed && (
+                            <div className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3">
+                              {group.items.map((m) => (
+                                <div
+                                  key={m.id}
+                                  className={`flex flex-col justify-between gap-3 rounded-xl border p-3.5 transition ${
+                                    m.isAvailable
+                                      ? "border-border-warm bg-ivory/60"
+                                      : "border-red-300 bg-red-50/55"
+                                  }`}
+                                >
+                                  <div className="flex items-start justify-between gap-2">
+                                    <div className="min-w-0">
+                                      <div className="flex items-center gap-1.5">
+                                        <span
+                                          title={m.dietType === "veg" ? "Veg" : "Non-Veg"}
+                                          className={`inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[2px] border ${
+                                            m.dietType === "veg" ? "border-emerald-700" : "border-red-700"
+                                          }`}
+                                        >
+                                          <span
+                                            className={`h-1.5 w-1.5 rounded-full ${
+                                              m.dietType === "veg" ? "bg-emerald-700" : "bg-red-700"
+                                            }`}
+                                          />
+                                        </span>
+                                        <span className="truncate text-sm font-bold text-ink">{m.name}</span>
+                                      </div>
+                                      {m.marathiName && (
+                                        <div className="mt-0.5 font-marathi text-xs text-crimson">
+                                          {m.marathiName}
+                                        </div>
+                                      )}
+                                    </div>
+                                    <span className="shrink-0 text-sm font-extrabold tabular-nums text-ink">
+                                      {formatINR(m.priceInr)}
+                                    </span>
+                                  </div>
+
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const raw = window.prompt(`New price (INR) for ${m.name}:`, String(m.priceInr));
+                                        if (raw !== null) void updateDishPrice(m, Number(raw));
+                                      }}
+                                      className="rounded-full border border-border-warm bg-white px-3 py-1 text-xs font-bold text-ink hover:border-brass"
+                                    >
+                                      Edit ₹
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => toggleDishAvailability(m)}
+                                      className={`rounded-full px-3 py-1 text-xs font-bold ${
+                                        m.isAvailable ? "bg-emerald-100 text-emerald-800" : "bg-red-600 text-white"
+                                      }`}
+                                    >
+                                      {m.isAvailable ? "Available" : "Sold Out"}
+                                    </button>
+                                    <HoldToConfirmButton
+                                      onConfirm={() => void deleteDish(m)}
+                                      label="Hold to Delete"
+                                      holdingLabel="Keep holding..."
+                                      className="rounded-full border border-red-200 bg-white px-3 py-1 text-xs font-bold text-red-700 hover:bg-red-50"
+                                    />
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </section>
+                      );
+                    })
+                  )}
                 </div>
-              ))}
-            </div>
+              );
+            })()}
           </div>
         )}
 
         {/* Rooms & Lodging Tab */}
         {tab === "rooms" && <AdminRoomsTab restaurantName="Hotel Jatra" flash={flash} />}
+
+        {/* Gallery & Videos Tab */}
+        {tab === "gallery" && <AdminGalleryTab flash={flash} />}
 
         {/* Settings Tab */}
         {tab === "settings" && (

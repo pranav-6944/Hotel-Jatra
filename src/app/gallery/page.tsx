@@ -1,4 +1,4 @@
-import { GALLERY_PHOTOS, GALLERY_VIDEOS } from "@/lib/gallery-data";
+import { getGalleryData } from "@/lib/gallery-service";
 import { getPublicSettings } from "@/lib/reservations-service";
 import { GalleryGridClient } from "@/components/GalleryGridClient";
 import { MobileStickyBar, SiteFooter, SiteHeader, WhatsAppFab } from "@/components/SiteShell";
@@ -13,7 +13,7 @@ export const metadata = {
 };
 
 export default async function GalleryPage() {
-  const settings = await getPublicSettings();
+  const [settings, gallery] = await Promise.all([getPublicSettings(), getGalleryData()]);
 
   return (
     <>
@@ -31,8 +31,8 @@ export default async function GalleryPage() {
           </p>
         </div>
         <GalleryGridClient
-          photos={GALLERY_PHOTOS}
-          videos={GALLERY_VIDEOS}
+          photos={gallery.photos}
+          videos={gallery.videos}
           googleMapsUrl={settings.googleMapsUrl}
         />
       </main>

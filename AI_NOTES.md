@@ -3,7 +3,7 @@
 ## Architecture & Live Deployment
 - **Root:** `C:\Users\prana_b2roblq\Downloads\Main Projects\Hotel-Jatra-App`
 - **GitHub Repo:** `https://github.com/pranav-6944/Hotel-Jatra` (`main`)
-- **Live Cloudflare Worker URL:** `https://hotel-jatra.pranavlamkhade21.workers.dev` (Pass 22 Version `5fa1d1b2-2afe-4700-85a1-bf05b3ddb413`, 1396.22 KiB gzipped, 128ms startup)
+- **Live Cloudflare Worker URL:** `https://hotel-jatra.pranavlamkhade21.workers.dev` (Pass 23 Version `b458c120-984a-4a3e-8e92-9c0ff70b1f44`, 1411.17 KiB gzipped, 129ms startup)
 - **Cloudflare D1 Database:** `hotel-jatra-db` (`b9071bdd-b049-4368-b7af-c9ab507d20e4`, binding `DB`) — seeded with 6 categories, 21 dishes, 13 dining tables, 1 settings row, and 1 owner account.
 - **Previous static backup:** `C:\Users\prana_b2roblq\Downloads\Main Projects\Hotel-Jatra` (~1.09 MB, untouched).
 - **Stack:** Next.js 15 App Router, React 19, TypeScript (`strict: true`), Tailwind CSS v4, Framer Motion 12, Lucide icons, Zod, `@opennextjs/cloudflare` 1.21.2, native Cloudflare D1 SQL (`src/lib/d1.ts`, zero Prisma WASM in Worker bundle). `prisma/schema.prisma` + `migrations/0001_init.sql` kept as schema source of truth.
@@ -161,6 +161,17 @@
 - Removed the maroon rectangular boxes in `SiteShell.tsx` (header/footer) and `MenuFlipbook.tsx` (cover/colophon) so the cutout logo floats cleanly with subtle drop shadow; switched `MenuFlipbook.tsx` to read dynamic `settings.logoUrl`.
 - Updated default `logoUrl` in `src/lib/d1.ts`, `migrations/0001_init.sql`, `prisma/schema.prisma`, and remote D1 `RestaurantSettings` row `id=1` (`/images/hotel-jatra-logo.png`). Kept old `public/images/hotel-jatra-logo.jpg` during rollover to prevent cached-HTML 404s.
 - Deployed live as Worker Version `5fa1d1b2-2afe-4700-85a1-bf05b3ddb413` (`128 ms` startup, `1396.22 KiB` gzipped).
+
+## Admin Menu Categorization & D1/R2-Ready Gallery Tab (Pass 23)
+- Reorganized **Admin → Menu & Sold Out** (`src/components/AdminDashboardClient.tsx`):
+  - Instant search (English + मराठी + category), diet/availability filter pills (`All`, `Veg`, `Non-Veg`, `Available`, `Sold Out`), scrollable category filter pills with item counts, `Expand All / Collapse All`, collapsible category headings with sold-out counters, FSSAI veg/non-veg dots, Marathi dish names, bold tabular prices, and red tint for Sold Out cards.
+- Built full D1-backed **Gallery & Videos** module (`migrations/0006_gallery.sql`, `11` tables, `0.18 MB`, 7 representative photos seeded idempotently):
+  - Pure validated helpers & tests: `src/lib/gallery-rules.ts` + `tests/gallery-rules.test.ts` (YouTube watch/short/embed -> `youtube-nocookie`, https/relative URL check, R2 traversal guard).
+  - Service with 60s cache + invalidation: `src/lib/gallery-service.ts` (wired into both `/gallery` and `/` `GalleryCarousel`; `GalleryGridClient.tsx` now derives filter pills dynamically from DB categories).
+  - APIs: `GET/POST /api/admin/gallery`, `PATCH/DELETE /api/admin/gallery/[id]`, `POST /api/admin/gallery/upload` (auth + CSRF + magic-bytes check for JPG/PNG/WebP/MP4/WebM; gracefully returns `503` until `GALLERY_BUCKET` R2 binding is activated), and `GET /api/gallery/media/[...key]`.
+  - Admin UI: `src/components/AdminGalleryTab.tsx` (6th tab `Gallery & Videos` with R2 status banner, `+ Add Custom Category…`, YouTube/URL form, homepage carousel toggle, and `Hold to Delete`).
+  - Cloudflare R2 check: account currently returns `[code: 10042]` (`Please enable R2 through the Cloudflare Dashboard`). `GALLERY_BUCKET?: R2Bucket` is typed in `src/lib/d1.ts`; omit `r2_buckets` in `wrangler.jsonc` until owner enables R2 in Dashboard to avoid deploy failure.
+- Deployed live as Worker Version `b458c120-984a-4a3e-8e92-9c0ff70b1f44` (`129 ms` startup, `1411.17 KiB` gzipped).
 
 ## Key Files
 - `wrangler.jsonc` & `open-next.config.ts` — Cloudflare Workers + D1 + static assets + observability/traces enabled.

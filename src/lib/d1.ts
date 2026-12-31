@@ -1,9 +1,10 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
-import type { D1Database } from "@cloudflare/workers-types";
+import type { D1Database, R2Bucket } from "@cloudflare/workers-types";
 
 export interface CloudflareEnv {
   DB: D1Database;
   SESSION_SECRET?: string;
+  GALLERY_BUCKET?: R2Bucket;
 }
 
 export async function getCfEnv(): Promise<CloudflareEnv> {

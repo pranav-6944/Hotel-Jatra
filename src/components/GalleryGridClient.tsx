@@ -5,9 +5,6 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ChevronLeft, ChevronRight, ExternalLink, Film, X } from "lucide-react";
 import type { GalleryPhoto, GalleryVideo } from "@/lib/gallery-data";
 
-const FILTERS = ["All", "Thalis & Curries", "Breads & Handi", "Dining Hall", "Videos"] as const;
-type FilterId = (typeof FILTERS)[number];
-
 export function GalleryGridClient({
   photos,
   videos,
@@ -17,8 +14,13 @@ export function GalleryGridClient({
   videos: GalleryVideo[];
   googleMapsUrl: string;
 }) {
-  const [filter, setFilter] = useState<FilterId>("All");
+  const [filter, setFilter] = useState<string>("All");
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
+
+  const dynamicCategories = Array.from(
+    new Set(photos.map((p) => p.category).filter(Boolean))
+  );
+  const filters = ["All", ...dynamicCategories, "Videos"];
 
   const visiblePhotos =
     filter === "All"
@@ -61,7 +63,7 @@ export function GalleryGridClient({
 
       {/* Filter Pills — single scrollable row on mobile with gliding indicator */}
       <div className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap" role="tablist" aria-label="Gallery filter">
-        {FILTERS.map((f) => {
+        {filters.map((f) => {
           const selected = filter === f;
           return (
             <button

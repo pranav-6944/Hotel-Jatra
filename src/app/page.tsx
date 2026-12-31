@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { getLiveFloorStatus, getMenuCatalog, getPublicSettings } from "@/lib/reservations-service";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
-import { GALLERY_PHOTOS } from "@/lib/gallery-data";
+import { getGalleryData } from "@/lib/gallery-service";
 import { GalleryCarousel } from "@/components/GalleryCarousel";
 import { HeroParallax } from "@/components/HeroParallax";
 import { Reveal } from "@/components/MotionProvider";
@@ -34,10 +34,11 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const [settings, floor, catalog] = await Promise.all([
+  const [settings, floor, catalog, gallery] = await Promise.all([
     getPublicSettings(),
     getLiveFloorStatus(),
     getMenuCatalog({ onlyAvailable: true, onlySignature: true }),
+    getGalleryData(),
   ]);
 
   const signatureDishes = catalog.items;
@@ -410,7 +411,7 @@ export default async function HomePage() {
 
         {/* Auto-Scroll Gallery Carousel directly above FAQ */}
         <GalleryCarousel
-          photos={GALLERY_PHOTOS.filter((p) => p.featuredInCarousel)}
+          photos={gallery.photos.filter((p) => p.featuredInCarousel)}
           googleMapsUrl={settings.googleMapsUrl}
         />
 
