@@ -3,7 +3,7 @@
 ## Architecture & Live Deployment
 - **Root:** `C:\Users\prana_b2roblq\Downloads\Main Projects\Hotel-Jatra-App`
 - **GitHub Repo:** `https://github.com/pranav-6944/Hotel-Jatra` (`main`)
-- **Live Cloudflare Worker URL:** `https://hotel-jatra.pranavlamkhade21.workers.dev` (Pass 21 Version `a8fb7a1c-f1f2-4032-a105-190cfc528e14`, 1455.61 KiB gzipped, 221ms startup)
+- **Live Cloudflare Worker URL:** `https://hotel-jatra.pranavlamkhade21.workers.dev` (Pass 22 Version `5fa1d1b2-2afe-4700-85a1-bf05b3ddb413`, 1396.22 KiB gzipped, 128ms startup)
 - **Cloudflare D1 Database:** `hotel-jatra-db` (`b9071bdd-b049-4368-b7af-c9ab507d20e4`, binding `DB`) — seeded with 6 categories, 21 dishes, 13 dining tables, 1 settings row, and 1 owner account.
 - **Previous static backup:** `C:\Users\prana_b2roblq\Downloads\Main Projects\Hotel-Jatra` (~1.09 MB, untouched).
 - **Stack:** Next.js 15 App Router, React 19, TypeScript (`strict: true`), Tailwind CSS v4, Framer Motion 12, Lucide icons, Zod, `@opennextjs/cloudflare` 1.21.2, native Cloudflare D1 SQL (`src/lib/d1.ts`, zero Prisma WASM in Worker bundle). `prisma/schema.prisma` + `migrations/0001_init.sql` kept as schema source of truth.
@@ -151,6 +151,16 @@
     3. **Tables & Holds → Table Zone** (`src/components/AdminDashboardClient.tsx`): relaxed `zone` in `adminTableCreateSchema` & `adminTablePatchSchema` (`src/lib/validators.ts`) to trimmed string (`2–40` chars), dynamically lists existing zones alongside the 4 defaults, and keeps newly created custom zones visible & selected immediately.
   - Kept the remaining 8 dropdowns intentionally fixed: `dietType` (FSSAI binary `veg`/`nonveg`), `roomBooking.status` (DB overlap state machine), table `durationMin` (`30m–24h` validated increments), `partySize` (capped by table capacity), `orderType` (checkout workflow), `deliveryLocality` (strict Nighoj-only anti-long-range rule), `paymentMethod` (`Cash`/`UPI on Delivery`), and `/rooms` `guestsFilter`.
 - Deployed live as Worker Version `a8fb7a1c-f1f2-4032-a105-190cfc528e14` (`221 ms` startup, `1455.61 KiB` gzipped).
+
+## Transparent Cutout Logo & Icon Refresh (Pass 22)
+- Replaced banner/favicon artwork with the owner's new transparent RGBA cutout PNG (`2000×1140` source, trimmed cleanly):
+  - `public/images/hotel-jatra-logo.png` (`800×505`, `290,377 B`, transparent PNG)
+  - `public/images/hotel-jatra-icon.png` & `src/app/icon.png` (`512×512`, `126,694 B`, transparent PNG)
+  - `src/app/apple-icon.png` (`180×180`, `16,851 B`, padded on `#1c120e` espresso)
+  - `src/app/favicon.ico` (`16/32/48`, `5,559 B`, transparent multi-size ICO)
+- Removed the maroon rectangular boxes in `SiteShell.tsx` (header/footer) and `MenuFlipbook.tsx` (cover/colophon) so the cutout logo floats cleanly with subtle drop shadow; switched `MenuFlipbook.tsx` to read dynamic `settings.logoUrl`.
+- Updated default `logoUrl` in `src/lib/d1.ts`, `migrations/0001_init.sql`, `prisma/schema.prisma`, and remote D1 `RestaurantSettings` row `id=1` (`/images/hotel-jatra-logo.png`). Kept old `public/images/hotel-jatra-logo.jpg` during rollover to prevent cached-HTML 404s.
+- Deployed live as Worker Version `5fa1d1b2-2afe-4700-85a1-bf05b3ddb413` (`128 ms` startup, `1396.22 KiB` gzipped).
 
 ## Key Files
 - `wrangler.jsonc` & `open-next.config.ts` — Cloudflare Workers + D1 + static assets + observability/traces enabled.

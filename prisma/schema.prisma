@@ -22,7 +22,7 @@ model RestaurantSettings {
   addressLine2        String   @default("Nighoj, Tal. Parner, Dist. Ahilyanagar, Maharashtra")
   hoursDisplay        String   @default("Open Daily · 11:00 AM – 12:00 AM")
   homeDeliveryNote    String   @default("Home Delivery available around Nighoj via WhatsApp (confirm charges & area)")
-  logoUrl             String   @default("/images/hotel-jatra-logo.jpg")
+  logoUrl             String   @default("/images/hotel-jatra-logo.png")
   rating              String   @default("4.4")
   reviewCount         String   @default("400+")
   googleMapsUrl       String   @default("https://www.google.com/maps/search/?api=1&query=Hotel+Jatra+Nighoj+Parner+Ahilyanagar+Maharashtra")

@@ -177,13 +177,11 @@ function BookPageFace({
         </div>
 
         <div className="relative z-10 flex flex-col items-center text-center">
-          <div className="overflow-hidden rounded-2xl border border-brass/55 bg-[#3c0b11] shadow-lg">
-            <img
-              src="/images/hotel-jatra-logo.jpg"
-              alt={`${settings.name} official logo`}
-              className="h-24 w-auto max-w-[230px] object-contain sm:h-28 sm:max-w-[270px]"
-            />
-          </div>
+          <img
+            src={settings.logoUrl}
+            alt={`${settings.name} official logo`}
+            className="h-28 w-auto max-w-[260px] object-contain drop-shadow-[0_10px_22px_rgba(0,0,0,0.5)] sm:h-32 sm:max-w-[300px]"
+          />
           <p className="mt-4 font-marathi text-lg font-bold text-brass-light sm:text-xl">
             {settings.marathiName}
           </p>
@@ -298,10 +296,10 @@ function BookPageFace({
           <div className={`h-full w-10 ${side === "left" ? "ml-auto" : ""} ${spineShadow}`} />
         </div>
         <img
-          src="/images/hotel-jatra-logo.jpg"
+          src={settings.logoUrl}
           alt=""
           aria-hidden="true"
-          className="h-16 w-auto rounded-xl border border-brass/35 object-contain opacity-90 shadow-sm"
+          className="h-20 w-auto object-contain opacity-95 drop-shadow-[0_4px_10px_rgba(0,0,0,0.16)]"
         />
         <p className="mt-3 font-marathi text-lg font-bold text-crimson">
           चविष्ट आणि घरगुती
