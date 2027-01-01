@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Lock } from "lucide-react";
+import { PasswordInput } from "./PasswordInput";
 
 export function AdminLoginClient() {
   const router = useRouter();
@@ -66,9 +67,8 @@ export function AdminLoginClient() {
           <label htmlFor="adminPassword" className="block text-xs font-bold text-ink">
             Password
           </label>
-          <input
+          <PasswordInput
             id="adminPassword"
-            type="password"
             required
             autoComplete="current-password"
             value={password}

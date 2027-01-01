@@ -28,7 +28,7 @@ export interface GalleryVideo {
 export const GALLERY_PHOTOS: GalleryPhoto[] = [
   {
     id: "copper-feast",
-    src: "/images/hero-feast.jpg",
+    src: "/images/hero-feast.webp",
     title: "Copper Handi Family Feast",
     marathi: "तांब्याच्या हंडीतील अस्सल जेवण",
     category: "Thalis & Curries",
@@ -37,7 +37,7 @@ export const GALLERY_PHOTOS: GalleryPhoto[] = [
   },
   {
     id: "steel-thali",
-    src: "/images/thali-card.jpg",
+    src: "/images/thali-card.webp",
     title: "Traditional Maharashtrian Thali",
     marathi: "पारंपरिक थाळी",
     category: "Thalis & Curries",
@@ -46,7 +46,7 @@ export const GALLERY_PHOTOS: GalleryPhoto[] = [
   },
   {
     id: "clay-pot-handi",
-    src: "/images/biryani-handi.jpg",
+    src: "/images/biryani-handi.webp",
     title: "Aromatic Clay-Pot Handi",
     marathi: "मातीच्या हंडीतील बिर्याणी",
     category: "Breads & Handi",
@@ -55,7 +55,7 @@ export const GALLERY_PHOTOS: GalleryPhoto[] = [
   },
   {
     id: "kadhai-curry",
-    src: "/images/curry-spread.jpg",
+    src: "/images/curry-spread.webp",
     title: "Brass Kadhai Masala Gravy",
     marathi: "मसालेदार कढई ग्रेव्ही",
     category: "Thalis & Curries",
@@ -64,7 +64,7 @@ export const GALLERY_PHOTOS: GalleryPhoto[] = [
   },
   {
     id: "dining-hall",
-    src: "/images/family-dining.jpg",
+    src: "/images/family-dining.webp",
     title: "Warm Family Dining Ambience",
     marathi: "फॅमिली डायनिंग हॉल",
     category: "Dining Hall",
@@ -73,7 +73,7 @@ export const GALLERY_PHOTOS: GalleryPhoto[] = [
   },
   {
     id: "full-thali-overhead",
-    src: "/images/thali-overhead.jpg",
+    src: "/images/thali-overhead.webp",
     title: "Complete Festive Thali",
     marathi: "संपूर्ण फॅमिली थाळी",
     category: "Thalis & Curries",
@@ -82,7 +82,7 @@ export const GALLERY_PHOTOS: GalleryPhoto[] = [
   },
   {
     id: "naan-basket",
-    src: "/images/naan-platter.jpg",
+    src: "/images/naan-platter.webp",
     title: "Butter Garlic Naan & Starters",
     marathi: "बटर गार्लिक नान व स्टार्टर्स",
     category: "Breads & Handi",

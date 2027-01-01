@@ -12,7 +12,7 @@ CREATE TABLE "RestaurantSettings" (
     "addressLine2" TEXT NOT NULL DEFAULT 'Nighoj, Tal. Parner, Dist. Ahilyanagar, Maharashtra',
     "hoursDisplay" TEXT NOT NULL DEFAULT 'Open Daily · 11:00 AM – 12:00 AM',
     "homeDeliveryNote" TEXT NOT NULL DEFAULT 'Home Delivery available around Nighoj via WhatsApp (confirm charges & area)',
-    "logoUrl" TEXT NOT NULL DEFAULT '/images/hotel-jatra-logo.png',
+    "logoUrl" TEXT NOT NULL DEFAULT '/images/hotel-jatra-logo.webp',
     "rating" TEXT NOT NULL DEFAULT '4.4',
     "reviewCount" TEXT NOT NULL DEFAULT '400+',
     "googleMapsUrl" TEXT NOT NULL DEFAULT 'https://www.google.com/maps/search/?api=1&query=Hotel+Jatra+Nighoj+Parner+Ahilyanagar+Maharashtra',

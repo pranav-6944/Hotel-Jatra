@@ -52,29 +52,29 @@ type BookPage =
   | { kind: "back"; id: string; label: string };
 
 const CATEGORY_PHOTOS = [
-  "/images/thali-overhead.jpg",
-  "/images/curry-spread.jpg",
-  "/images/biryani-handi.jpg",
-  "/images/naan-platter.jpg",
-  "/images/thali-card.jpg",
-  "/images/hero-feast.jpg",
-  "/images/family-dining.jpg",
+  "/images/thali-overhead.webp",
+  "/images/curry-spread.webp",
+  "/images/biryani-handi.webp",
+  "/images/naan-platter.webp",
+  "/images/thali-card.webp",
+  "/images/hero-feast.webp",
+  "/images/family-dining.webp",
 ];
 
 function pickCategoryPhoto(slug: string, index: number): string {
   const s = slug.toLowerCase();
-  if (s.includes("thali")) return "/images/thali-overhead.jpg";
+  if (s.includes("thali")) return "/images/thali-overhead.webp";
   if (s.includes("biryani") || s.includes("rice") || s.includes("handi")) {
-    return "/images/biryani-handi.jpg";
+    return "/images/biryani-handi.webp";
   }
   if (s.includes("bread") || s.includes("roti") || s.includes("bhakri") || s.includes("naan")) {
-    return "/images/naan-platter.jpg";
+    return "/images/naan-platter.webp";
   }
   if (s.includes("curry") || s.includes("veg") || s.includes("gravy") || s.includes("main")) {
-    return "/images/curry-spread.jpg";
+    return "/images/curry-spread.webp";
   }
-  if (s.includes("starter") || s.includes("snack")) return "/images/thali-card.jpg";
-  return CATEGORY_PHOTOS[index % CATEGORY_PHOTOS.length] ?? "/images/hero-feast.jpg";
+  if (s.includes("starter") || s.includes("snack")) return "/images/thali-card.webp";
+  return CATEGORY_PHOTOS[index % CATEGORY_PHOTOS.length] ?? "/images/hero-feast.webp";
 }
 
 function SpiceLabel({ level }: { level: number }) {

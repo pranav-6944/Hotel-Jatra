@@ -143,9 +143,9 @@ export default async function HomePage() {
         description:
           "Authentic Maharashtrian family restaurant and thali house near Mulika Devi College, Parner Road (MH SH 51), Nighoj, Ahilyanagar.",
         image: [
-          `${SITE_URL}/images/hero-feast.jpg`,
-          `${SITE_URL}/images/thali-overhead.jpg`,
-          `${SITE_URL}/images/family-dining.jpg`,
+          `${SITE_URL}/images/hero-feast.webp`,
+          `${SITE_URL}/images/thali-overhead.webp`,
+          `${SITE_URL}/images/family-dining.webp`,
         ],
         servesCuisine: ["Maharashtrian", "Indian", "Family Dining"],
         priceRange: "₹₹",
@@ -284,15 +284,17 @@ export default async function HomePage() {
               <div className="grid grid-cols-12 items-end gap-4">
                 <div className="col-span-7 overflow-hidden rounded-3xl border border-border-warm shadow-xl">
                   <img
-                    src="/images/family-dining.jpg"
+                    src="/images/family-dining.webp"
                     alt="Warm modern dining hall interior at Hotel Jatra"
+                    loading="lazy"
                     className="aspect-[4/5] w-full object-cover transition duration-700 hover:scale-105"
                   />
                 </div>
                 <div className="col-span-5 overflow-hidden rounded-3xl border border-border-warm shadow-xl">
                   <img
-                    src="/images/thali-card.jpg"
+                    src="/images/thali-card.webp"
                     alt="Traditional thali served on teakwood table"
+                    loading="lazy"
                     className="aspect-[4/3] w-full object-cover transition duration-700 hover:scale-105"
                   />
                 </div>
@@ -380,7 +382,7 @@ export default async function HomePage() {
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2">
-                        <div className="inline-flex items-center gap-0.5 text-brass" aria-label={`${t.rating} out of 5 stars`}>
+                        <div role="img" className="inline-flex items-center gap-0.5 text-brass" aria-label={`${t.rating} out of 5 stars`}>
                           {Array.from({ length: t.rating }).map((_, idx) => (
                             <Star
                               key={idx}

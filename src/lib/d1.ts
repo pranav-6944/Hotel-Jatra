@@ -72,7 +72,7 @@ export function mapSettings(row: Record<string, unknown>): SettingsRow {
     addressLine2: String(row.addressLine2 ?? "Nighoj, Tal. Parner, Dist. Ahilyanagar, Maharashtra"),
     hoursDisplay: String(row.hoursDisplay ?? "Open Daily · 11:00 AM – 12:00 AM"),
     homeDeliveryNote: String(row.homeDeliveryNote ?? "Home Delivery available around Nighoj via WhatsApp"),
-    logoUrl: String(row.logoUrl ?? "/images/hotel-jatra-logo.png"),
+    logoUrl: String(row.logoUrl ?? "/images/hotel-jatra-logo.webp"),
     rating: String(row.rating ?? "4.4"),
     reviewCount: String(row.reviewCount ?? "400+"),
     googleMapsUrl: String(row.googleMapsUrl ?? "https://www.google.com/maps/search/?api=1&query=Hotel+Jatra+Nighoj+Parner+Ahilyanagar+Maharashtra"),

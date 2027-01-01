@@ -29,6 +29,32 @@ const DEFAULT_GALLERY_CATEGORIES = [
 
 const CUSTOM_OPTION = "__CUSTOM__";
 
+/** Auto-compresses uploaded photos in the browser to right-sized WebP before sending to R2. */
+async function compressImageToWebp(file: File, maxDim = 1600, quality = 0.82): Promise<File> {
+  if (!file.type.startsWith("image/")) return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height));
+    const width = Math.max(1, Math.round(bitmap.width * scale));
+    const height = Math.max(1, Math.round(bitmap.height * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return file;
+    ctx.drawImage(bitmap, 0, 0, width, height);
+    bitmap.close();
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, "image/webp", quality)
+    );
+    if (!blob || blob.size >= file.size) return file;
+    const baseName = file.name.replace(/\.[^.]+$/, "") || "gallery-photo";
+    return new File([blob], `${baseName}.webp`, { type: "image/webp" });
+  } catch {
+    return file;
+  }
+}
+
 export function AdminGalleryTab({ flash }: { flash: (msg: string) => void }) {
   const [items, setItems] = useState<GalleryAdminItem[]>([]);
   const [r2Ready, setR2Ready] = useState(false);
@@ -57,10 +83,15 @@ export function AdminGalleryTab({ flash }: { flash: (msg: string) => void }) {
   }, [loadGallery]);
 
   async function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const rawFile = e.target.files?.[0];
+    if (!rawFile) return;
     setUploading(true);
     try {
+      const file = rawFile.type.startsWith("image/") ? await compressImageToWebp(rawFile) : rawFile;
+      const savedNote =
+        file.size < rawFile.size
+          ? ` (auto-compressed ${Math.round(rawFile.size / 1024)} KB → ${Math.round(file.size / 1024)} KB WebP)`
+          : "";
       const form = new FormData();
       form.append("file", file);
       const res = await fetch("/api/admin/gallery/upload", {
@@ -81,9 +112,9 @@ export function AdminGalleryTab({ flash }: { flash: (msg: string) => void }) {
       setMediaUrl(d.url);
       setR2Key(d.r2Key ?? "");
       if (!title.trim()) {
-        setTitle(file.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").slice(0, 60));
+        setTitle(rawFile.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").slice(0, 60));
       }
-      flash("File uploaded! Now click Save to Gallery.");
+      flash(`File uploaded${savedNote}! Now click Save to Gallery.`);
     } finally {
       setUploading(false);
       e.target.value = "";

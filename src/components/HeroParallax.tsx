@@ -36,8 +36,10 @@ export function HeroParallax({ settings }: { settings: PublicSiteSettings }) {
     >
       <motion.div style={{ y: bgY }} className="absolute inset-0 -top-12 -bottom-12" aria-hidden="true">
         <img
-          src="/images/hero-feast.jpg"
+          src="/images/hero-feast.webp"
           alt="Rich Maharashtrian curry feast served in hammered copper handis"
+          fetchPriority="high"
+          decoding="async"
           className="h-full w-full object-cover object-[68%_center]"
         />
       </motion.div>

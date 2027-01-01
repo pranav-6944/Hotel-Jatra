@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { UserPlus } from "lucide-react";
+import { PasswordInput } from "./PasswordInput";
 
 export function AdminRegisterClient() {
   const router = useRouter();
@@ -75,9 +76,8 @@ export function AdminRegisterClient() {
         </div>
         <div>
           <label htmlFor="regPassword" className="block text-xs font-bold text-ink">Password (8+ chars)</label>
-          <input
+          <PasswordInput
             id="regPassword"
-            type="password"
             minLength={8}
             required
             autoComplete="new-password"
@@ -88,9 +88,8 @@ export function AdminRegisterClient() {
         </div>
         <div>
           <label htmlFor="regInvite" className="block text-xs font-bold text-ink">Owner Invite Code</label>
-          <input
+          <PasswordInput
             id="regInvite"
-            type="password"
             required
             value={inviteCode}
             onChange={(e) => setInviteCode(e.target.value)}

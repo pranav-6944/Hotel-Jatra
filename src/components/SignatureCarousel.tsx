@@ -48,8 +48,9 @@ export function SignatureCarousel({ dishes }: { dishes: ShowcaseDish[] }) {
       <div className="grid items-center md:grid-cols-12">
         <div className="relative h-64 md:col-span-5 md:h-full md:min-h-[340px]">
           <img
-            src={index % 2 === 0 ? "/images/thali-card.jpg" : "/images/hero-feast.jpg"}
+            src={index % 2 === 0 ? "/images/thali-card.webp" : "/images/hero-feast.webp"}
             alt={active.name}
+            loading="lazy"
             className="h-full w-full object-cover"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-espresso/80 via-transparent to-transparent md:bg-gradient-to-r md:from-transparent md:to-espresso" />

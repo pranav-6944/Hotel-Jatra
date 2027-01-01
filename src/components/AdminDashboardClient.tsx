@@ -22,6 +22,7 @@ import { buildWhatsAppUrl, formatINR } from "@/lib/whatsapp";
 import { AdminGalleryTab } from "./AdminGalleryTab";
 import { AdminRoomsTab } from "./AdminRoomsTab";
 import { HoldToConfirmButton } from "./MotionPrimitives";
+import { PasswordInput } from "./PasswordInput";
 
 interface AdminReservation {
   id: string;
@@ -1283,9 +1284,8 @@ export function AdminDashboardClient({
             </div>
             <div>
               <label htmlFor="adminEmailPw" className="block text-xs font-bold">Current Password</label>
-              <input
+              <PasswordInput
                 id="adminEmailPw"
-                type="password"
                 required
                 autoComplete="current-password"
                 value={emailPw}
@@ -1404,21 +1404,23 @@ export function AdminDashboardClient({
           <form onSubmit={changePassword} className="mt-6 grid max-w-3xl gap-4 rounded-3xl border border-border-warm bg-card p-6 sm:grid-cols-2">
             <h2 className="font-display text-xl font-bold text-ink sm:col-span-2">Change Admin Password</h2>
             <div>
-              <label className="block text-xs font-bold">Current Password</label>
-              <input
-                type="password"
+              <label htmlFor="adminCurPw" className="block text-xs font-bold">Current Password</label>
+              <PasswordInput
+                id="adminCurPw"
                 required
+                autoComplete="current-password"
                 value={curPw}
                 onChange={(e) => setCurPw(e.target.value)}
                 className="mt-1 min-h-10 w-full rounded-xl border border-border-warm px-3 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold">New Password (8+ chars)</label>
-              <input
-                type="password"
+              <label htmlFor="adminNewPw" className="block text-xs font-bold">New Password (8+ chars)</label>
+              <PasswordInput
+                id="adminNewPw"
                 required
                 minLength={8}
+                autoComplete="new-password"
                 value={newPw}
                 onChange={(e) => setNewPw(e.target.value)}
                 className="mt-1 min-h-10 w-full rounded-xl border border-border-warm px-3 text-sm"

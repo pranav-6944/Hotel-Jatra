@@ -3,7 +3,7 @@
 ## Architecture & Live Deployment
 - **Root:** `C:\Users\prana_b2roblq\Downloads\Main Projects\Hotel-Jatra-App`
 - **GitHub Repo:** `https://github.com/pranav-6944/Hotel-Jatra` (`main`)
-- **Live Cloudflare Worker URL:** `https://hotel-jatra.pranavlamkhade21.workers.dev` (Pass 24 Version `ce2054ba-42db-4119-a84a-35d1b726efc4`, 1428.09 KiB gzipped, 97ms startup)
+- **Live Cloudflare Worker URL:** `https://hotel-jatra.pranavlamkhade21.workers.dev` (Pass 26 Version `6f909341-a01d-4065-a56f-a74445dcf058`, 1426.11 KiB gzipped, 149ms startup)
 - **Cloudflare D1 Database:** `hotel-jatra-db` (`b9071bdd-b049-4368-b7af-c9ab507d20e4`, binding `DB`) — seeded with 6 categories, 21 dishes, 13 dining tables, 1 settings row, and 1 owner account.
 - **Previous static backup:** `C:\Users\prana_b2roblq\Downloads\Main Projects\Hotel-Jatra` (~1.09 MB, untouched).
 - **Stack:** Next.js 15 App Router, React 19, TypeScript (`strict: true`), Tailwind CSS v4, Framer Motion 12, Lucide icons, Zod, `@opennextjs/cloudflare` 1.21.2, native Cloudflare D1 SQL (`src/lib/d1.ts`, zero Prisma WASM in Worker bundle). `prisma/schema.prisma` + `migrations/0001_init.sql` kept as schema source of truth.
@@ -192,6 +192,20 @@
     - `/`: `479/500` `2xx`, `5` non-2xx, `10` timeouts, `p50=4511ms`, `79 MB` raw over single client Wi-Fi (`~1.97 MB/s`).
   - `npx lighthouse` Mobile on `/`: **Performance `66`**, **Accessibility `93`**, **Best Practices `100`**, **SEO `92`** (`CLS=0`, `TBT=140ms`, `FCP=2.1s`, `LCP=10.8s`, `TTFB=960ms`). Actionable next wins: compress 4 images (`1.1 MB` savings: `family-dining.jpg` 483 KB, `hotel-jatra-logo.png` 290 KB, `hero-feast.jpg` 376 KB, `thali-card.jpg` 151 KB), add `role="img"` on 3 star-rating `div`s, darken `bg-whatsapp` slightly for WCAG AA contrast. Verified `<meta name="description">` IS present in live `/` HTML.
   - Secret scan (redacted, git tracked + history): `.env` NOT tracked (only `.env.example`), `0` private keys in history, `package-lock.json:1226` `AIza` match is a benign `sha512` integrity string. `gitleaks` binary not installed locally.
+
+## WebP Image Optimization, Future Auto-Compression & A11y Fixes (Pass 25)
+- Converted & resized all 8 active site images to WebP (**`2.26 MB → 631 KB`, 72% smaller!**):
+  - `family-dining.webp` (483 KB → 41 KB, -91%), `hotel-jatra-logo.webp` (290 KB → 28 KB, -90%), `thali-card.webp` (151 KB → 43 KB, -72%), `curry-spread.webp` (98 KB → 32 KB, -67%), `biryani-handi.webp` (219 KB → 73 KB, -67%), `hero-feast.webp` (376 KB → 140 KB, -63%), `naan-platter.webp` (156 KB → 59 KB, -62%), `thali-overhead.webp` (485 KB → 214 KB, -56%).
+  - Kept original `.jpg`/`.png` during rollover & kept `hero-feast.jpg` for OpenGraph compatibility (`layout.tsx`).
+- Updated all active UI refs (`HeroParallax.tsx` with `fetchPriority="high"`, `page.tsx`, `about/page.tsx`, `SignatureCarousel.tsx`, `MenuFlipbook.tsx`, `gallery-data.ts`, `d1.ts`, `0001_init.sql`, `schema.prisma`) and remote D1 (`RestaurantSettings.logoUrl` + `GalleryItem.src`).
+- Added **automatic browser-side WebP compression** (`compressImageToWebp`, max `1600px`, quality `0.82`) inside `AdminGalleryTab.tsx` so every future owner photo upload is auto-compressed before hitting R2!
+- Fixed Lighthouse Accessibility findings: added `role="img"` on 3 star-rating `div`s (`page.tsx`) and darkened `--color-whatsapp` `#128c4a` → `#0f763e` (`5.55:1` WCAG AA contrast, `globals.css`).
+- Globally installed 17 reviewed markdown skills into `C:\Users\prana_b2roblq\.gemini\config\skills\` (`0` executables): 8 from `obra/superpowers` (`systematic-debugging`, `test-driven-development`, `verification-before-completion`, `brainstorming`, `writing-plans`, `executing-plans`, `requesting-code-review`, `receiving-code-review`) + 9 from `trailofbits/skills` (`sharp-edges`, `differential-review`, `entry-point-analyzer`, `supply-chain-risk-auditor`, `variant-analysis`, `semgrep`, `property-based-testing`, `fp-check`, `second-opinion`).
+- Deployed live as Worker Version `c4025d18-fdb6-4211-ace2-8541ab5bbe4e`. After Lighthouse Mobile on `/`: **Accessibility `93 → 100`**, **Best Practices `100`**, **SEO `92`**, **Performance `64`** (LCP **`10.8s → 5.2s`**, TBT **`140ms → 60ms`**, TTI **`11.0s → 6.7s`**, `1.1 MB` image waste eliminated; cold TTFB `2,010ms` outlier on `*.workers.dev`).
+
+## Password Visibility Eye Toggle (Pass 26)
+- Added reusable accessible `src/components/PasswordInput.tsx` (`Eye`/`EyeOff` toggle, `aria-label`, `aria-pressed`) across all 6 password/invite-code inputs (`AdminLoginClient.tsx`, `AdminRegisterClient.tsx`, `AdminDashboardClient.tsx` Change Email & Change Password).
+- Deployed live as Worker Version `6f909341-a01d-4065-a56f-a74445dcf058` (`149 ms` startup, `1426.11 KiB` gzipped).
 
 ## Key Files
 - `wrangler.jsonc` & `open-next.config.ts` — Cloudflare Workers + D1 + static assets + observability/traces enabled.

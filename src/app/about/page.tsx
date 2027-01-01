@@ -52,7 +52,7 @@ export default async function AboutPage() {
 
           <div className="overflow-hidden rounded-3xl border border-border-warm shadow-xl">
             <img
-              src="/images/family-dining.jpg"
+              src="/images/family-dining.webp"
               alt="Hotel Jatra family dining atmosphere"
               className="aspect-[4/3] w-full object-cover"
             />
