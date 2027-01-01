@@ -24,7 +24,10 @@ export async function GET() {
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const [items, env] = await Promise.all([getGalleryRecords(), getCfEnv()]);
-  return NextResponse.json({ items, r2Ready: Boolean(env.GALLERY_BUCKET) });
+  return NextResponse.json(
+    { items, r2Ready: Boolean(env.GALLERY_BUCKET) },
+    { headers: { "Cache-Control": "private, no-store" } }
+  );
 }
 
 export async function POST(request: Request) {

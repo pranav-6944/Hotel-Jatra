@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { getD1 } from "@/lib/d1";
 import { getAdminSession, isSameOrigin } from "@/lib/auth";
 import { adminReservationPatchSchema } from "@/lib/validators";
+import { invalidateFloorCache } from "@/lib/reservations-service";
 
 export async function PATCH(
   request: Request,
@@ -49,6 +50,7 @@ export async function PATCH(
         nowIso
       ),
   ]);
+  invalidateFloorCache();
 
   return NextResponse.json({ ok: true, id, status: nextStatus, tableId: nextTableId });
 }

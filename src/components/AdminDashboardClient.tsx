@@ -131,13 +131,34 @@ export function AdminDashboardClient({
     setTimeout(() => setToast(""), 2600);
   };
 
+  const refreshTables = useCallback(async () => {
+    const resT = await fetch("/api/admin/tables", { cache: "no-store" });
+    if (resT.ok) {
+      const d = (await resT.json()) as { tables: AdminTable[] };
+      setTables(d.tables);
+    }
+  }, []);
+
+  const refreshMenu = useCallback(async () => {
+    const resM = await fetch("/api/admin/menu", { cache: "no-store" });
+    if (resM.ok) {
+      const d = (await resM.json()) as { items: AdminMenuItem[]; categories: { id: number; name: string }[] };
+      setMenuItems(d.items);
+      setCategories(d.categories);
+      setNewDishCat((prev) => prev || (d.categories[0] ? String(d.categories[0].id) : ""));
+    }
+  }, []);
+
   const refreshAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [resR, resT, resM] = await Promise.all([
+      const invitePromise =
+        staffRole === "OWNER" ? fetch("/api/admin/invite", { cache: "no-store" }) : Promise.resolve(null);
+      const [resR, resT, resM, resI] = await Promise.all([
         fetch("/api/admin/reservations", { cache: "no-store" }),
         fetch("/api/admin/tables", { cache: "no-store" }),
         fetch("/api/admin/menu", { cache: "no-store" }),
+        invitePromise,
       ]);
       if (resR.status === 401) {
         router.push("/admin/login");
@@ -158,13 +179,10 @@ export function AdminDashboardClient({
         setCategories(d.categories);
         setNewDishCat((prev) => prev || (d.categories[0] ? String(d.categories[0].id) : ""));
       }
-      if (staffRole === "OWNER") {
-        const resI = await fetch("/api/admin/invite", { cache: "no-store" });
-        if (resI.ok) {
-          const d = (await resI.json()) as { isActive: boolean; updatedAt: string | null };
-          setInviteActive(d.isActive);
-          setInviteUpdatedAt(d.updatedAt);
-        }
+      if (resI?.ok) {
+        const d = (await resI.json()) as { isActive: boolean; updatedAt: string | null };
+        setInviteActive(d.isActive);
+        setInviteUpdatedAt(d.updatedAt);
       }
     } finally {
       setLoading(false);
@@ -176,6 +194,8 @@ export function AdminDashboardClient({
   }, [refreshAll]);
 
   async function updateReservationStatus(id: string, status: string) {
+    const prev = reservations;
+    setReservations((list) => list.map((r) => (r.id === id ? { ...r, status } : r)));
     const res = await fetch(`/api/admin/reservations/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -183,13 +203,15 @@ export function AdminDashboardClient({
     });
     if (res.ok) {
       flash(`Booking marked ${status}.`);
-      void refreshAll();
     } else {
+      setReservations(prev);
       flash("Could not update booking.");
     }
   }
 
   async function updateTableStatus(id: number, manualStatus: "OPEN" | "HOLD" | "CLEANING") {
+    const prev = tables;
+    setTables((list) => list.map((t) => (t.id === id ? { ...t, manualStatus } : t)));
     const res = await fetch(`/api/admin/tables/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -197,19 +219,25 @@ export function AdminDashboardClient({
     });
     if (res.ok) {
       flash(`Table set to ${manualStatus}.`);
-      void refreshAll();
+    } else {
+      setTables(prev);
+      flash("Could not update table.");
     }
   }
 
   async function toggleDishAvailability(item: AdminMenuItem) {
+    const nextAvailable = !item.isAvailable;
+    setMenuItems((list) => list.map((m) => (m.id === item.id ? { ...m, isAvailable: nextAvailable } : m)));
     const res = await fetch(`/api/admin/menu/${item.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ isAvailable: !item.isAvailable }),
+      body: JSON.stringify({ isAvailable: nextAvailable }),
     });
     if (res.ok) {
-      flash(`${item.name} marked ${!item.isAvailable ? "Available" : "Sold Out"}.`);
-      void refreshAll();
+      flash(`${item.name} marked ${nextAvailable ? "Available" : "Sold Out"}.`);
+    } else {
+      setMenuItems((list) => list.map((m) => (m.id === item.id ? { ...m, isAvailable: item.isAvailable } : m)));
+      flash("Could not update dish status.");
     }
   }
 
@@ -267,7 +295,7 @@ export function AdminDashboardClient({
     if (res.ok) {
       setNewDishName("");
       flash("New dish added to live menu.");
-      void refreshAll();
+      void refreshMenu();
     } else {
       flash(d.error ?? "Failed to add dish.");
     }
@@ -275,22 +303,30 @@ export function AdminDashboardClient({
 
   async function updateDishPrice(item: AdminMenuItem, nextPrice: number) {
     if (!Number.isFinite(nextPrice) || nextPrice < 10) return;
+    const rounded = Math.round(nextPrice);
+    setMenuItems((list) => list.map((m) => (m.id === item.id ? { ...m, priceInr: rounded } : m)));
     const res = await fetch(`/api/admin/menu/${item.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ priceInr: Math.round(nextPrice) }),
+      body: JSON.stringify({ priceInr: rounded }),
     });
     if (res.ok) {
       flash(`Updated price for ${item.name}.`);
-      void refreshAll();
+    } else {
+      setMenuItems((list) => list.map((m) => (m.id === item.id ? { ...m, priceInr: item.priceInr } : m)));
+      flash("Could not update price.");
     }
   }
 
   async function deleteDish(item: AdminMenuItem) {
+    const prev = menuItems;
+    setMenuItems((list) => list.filter((m) => m.id !== item.id));
     const res = await fetch(`/api/admin/menu/${item.id}`, { method: "DELETE" });
     if (res.ok) {
       flash(`Removed ${item.name}.`);
-      void refreshAll();
+    } else {
+      setMenuItems(prev);
+      flash("Could not delete dish.");
     }
   }
 
@@ -318,7 +354,7 @@ export function AdminDashboardClient({
       setNewTableZone(resolvedZone);
       setCustomTableZone("");
       flash("New table added to live floor map!");
-      void refreshAll();
+      void refreshTables();
     } else {
       flash(d.error ?? "Failed to add table.");
     }

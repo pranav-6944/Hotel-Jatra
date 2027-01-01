@@ -3,7 +3,7 @@
 ## Architecture & Live Deployment
 - **Root:** `C:\Users\prana_b2roblq\Downloads\Main Projects\Hotel-Jatra-App`
 - **GitHub Repo:** `https://github.com/pranav-6944/Hotel-Jatra` (`main`)
-- **Live Cloudflare Worker URL:** `https://hotel-jatra.pranavlamkhade21.workers.dev` (Pass 23 Version `b458c120-984a-4a3e-8e92-9c0ff70b1f44`, 1411.17 KiB gzipped, 129ms startup)
+- **Live Cloudflare Worker URL:** `https://hotel-jatra.pranavlamkhade21.workers.dev` (Pass 24 Version `ce2054ba-42db-4119-a84a-35d1b726efc4`, 1428.09 KiB gzipped, 97ms startup)
 - **Cloudflare D1 Database:** `hotel-jatra-db` (`b9071bdd-b049-4368-b7af-c9ab507d20e4`, binding `DB`) — seeded with 6 categories, 21 dishes, 13 dining tables, 1 settings row, and 1 owner account.
 - **Previous static backup:** `C:\Users\prana_b2roblq\Downloads\Main Projects\Hotel-Jatra` (~1.09 MB, untouched).
 - **Stack:** Next.js 15 App Router, React 19, TypeScript (`strict: true`), Tailwind CSS v4, Framer Motion 12, Lucide icons, Zod, `@opennextjs/cloudflare` 1.21.2, native Cloudflare D1 SQL (`src/lib/d1.ts`, zero Prisma WASM in Worker bundle). `prisma/schema.prisma` + `migrations/0001_init.sql` kept as schema source of truth.
@@ -172,6 +172,26 @@
   - Admin UI: `src/components/AdminGalleryTab.tsx` (6th tab `Gallery & Videos` with R2 status banner, `+ Add Custom Category…`, YouTube/URL form, homepage carousel toggle, and `Hold to Delete`).
   - Cloudflare R2 check: account currently returns `[code: 10042]` (`Please enable R2 through the Cloudflare Dashboard`). `GALLERY_BUCKET?: R2Bucket` is typed in `src/lib/d1.ts`; omit `r2_buckets` in `wrangler.jsonc` until owner enables R2 in Dashboard to avoid deploy failure.
 - Deployed live as Worker Version `b458c120-984a-4a3e-8e92-9c0ff70b1f44` (`129 ms` startup, `1411.17 KiB` gzipped).
+
+## Load Test Audit & Performance + Admin Speed Overhaul (Pass 24)
+- Baseline `npx autocannon -c 100 -a 500` (2027-01-01):
+  - `/`: `491/500` `2xx` (`5` non-2xx, `2` timeouts), `p50=3124ms`, `p97.5=10067ms`, `avg=15.57 req/s`
+  - `/api/menu`: `464/500` `2xx` (`35` non-2xx, `1` timeout), `p50=896ms`, `p97.5=4940ms`, `avg=24.95 req/s`
+  - `/api/availability`: `464/500` `2xx` (`33` non-2xx, `3` timeouts), `p50=1426ms`, `p97.5=6776ms`, `avg=16.04 req/s`
+- Fixes applied:
+  - In-flight promise deduplication on `getPublicSettings()`, `getMenuCatalog()`, `getLiveFloorStatus()` (default window), and `getGalleryRecords()` (`src/lib/reservations-service.ts`, `src/lib/gallery-service.ts`) to prevent D1 thundering herds under bursts.
+  - 5s default floor micro-cache + `invalidateFloorCache()` wired to `POST /api/reservations`, `cancel`, `PATCH /api/admin/reservations/[id]`, `POST /api/admin/tables`, `PATCH /api/admin/tables/[id]`, and `invalidateSettingsCache()`.
+  - Public Edge CDN headers ONLY on public GET APIs: `/api/menu` & `/api/settings` (`s-maxage=60, stale-while-revalidate=300`), default `/api/availability` (`s-maxage=5, stale-while-revalidate=15`).
+  - Admin security + speed: explicit `Cache-Control: private, no-store` on ALL admin GET APIs (`reservations`, `tables`, `menu`, `rooms`, `gallery`); removed unused `getLiveFloorStatus()` call from `GET /api/admin/reservations` (saving 3–4 D1 queries/request) and sorted bookings `createdAt DESC`; parallelized `/api/admin/invite` fetch inside `Promise.all`, split targeted `refreshTables()` / `refreshMenu()`, and added instant optimistic UI updates with rollback on error in `AdminDashboardClient.tsx`.
+- Deployed live as Worker Version `ce2054ba-42db-4119-a84a-35d1b726efc4` (`97 ms` startup, `1428.09 KiB` gzipped).
+- Verified Post-Deploy Checks (2027-01-01):
+  - `Cache-Control` & `CDN-Cache-Control` live on `/api/menu`, `/api/settings`, `/api/availability`; `GET /api/admin/reservations` (unauth) = `401`.
+  - After `npx autocannon -c 100 -a 500`:
+    - `/api/menu`: **`non-2xx` dropped `35` → `0`** (`4` timeouts, `p50=3795ms`, routed `CF-RAY ...-AMS`, `Cf-Placement: remote-SIN`, `CF-Cache-Status` empty because `*.workers.dev` bypasses CDN `s-maxage` edge cache without a custom domain zone).
+    - `/api/availability`: **`non-2xx` dropped `33` → `22`** (`5` timeouts, `p50=2258ms`).
+    - `/`: `479/500` `2xx`, `5` non-2xx, `10` timeouts, `p50=4511ms`, `79 MB` raw over single client Wi-Fi (`~1.97 MB/s`).
+  - `npx lighthouse` Mobile on `/`: **Performance `66`**, **Accessibility `93`**, **Best Practices `100`**, **SEO `92`** (`CLS=0`, `TBT=140ms`, `FCP=2.1s`, `LCP=10.8s`, `TTFB=960ms`). Actionable next wins: compress 4 images (`1.1 MB` savings: `family-dining.jpg` 483 KB, `hotel-jatra-logo.png` 290 KB, `hero-feast.jpg` 376 KB, `thali-card.jpg` 151 KB), add `role="img"` on 3 star-rating `div`s, darken `bg-whatsapp` slightly for WCAG AA contrast. Verified `<meta name="description">` IS present in live `/` HTML.
+  - Secret scan (redacted, git tracked + history): `.env` NOT tracked (only `.env.example`), `0` private keys in history, `package-lock.json:1226` `AIza` match is a benign `sha512` integrity string. `gitleaks` binary not installed locally.
 
 ## Key Files
 - `wrangler.jsonc` & `open-next.config.ts` — Cloudflare Workers + D1 + static assets + observability/traces enabled.

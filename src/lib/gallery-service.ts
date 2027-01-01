@@ -18,6 +18,7 @@ export interface GalleryRecord {
 
 const GALLERY_TTL_MS = 60_000;
 let cachedGallery: { records: GalleryRecord[]; exp: number } | null = null;
+let inFlightGallery: Promise<GalleryRecord[]> | null = null;
 
 export function invalidateGalleryCache() {
   cachedGallery = null;
@@ -26,32 +27,38 @@ export function invalidateGalleryCache() {
 export async function getGalleryRecords(): Promise<GalleryRecord[]> {
   const now = Date.now();
   if (cachedGallery && cachedGallery.exp > now) return cachedGallery.records;
+  if (inFlightGallery) return inFlightGallery;
 
   try {
-    const db = await getD1();
-    const res = await db
-      .prepare(
-        `SELECT id, kind, title, marathi, category, caption, src, youtubeEmbedUrl, mp4Url, r2Key, featuredInCarousel, sortOrder
-         FROM GalleryItem
-         ORDER BY sortOrder ASC, id DESC`
-      )
-      .all<Record<string, unknown>>();
-    const records: GalleryRecord[] = (res.results ?? []).map((r) => ({
-      id: Number(r.id),
-      kind: r.kind === "video" ? "video" : "photo",
-      title: String(r.title ?? ""),
-      marathi: String(r.marathi ?? ""),
-      category: String(r.category ?? "Thalis & Curries"),
-      caption: String(r.caption ?? ""),
-      src: String(r.src ?? ""),
-      youtubeEmbedUrl: String(r.youtubeEmbedUrl ?? ""),
-      mp4Url: String(r.mp4Url ?? ""),
-      r2Key: String(r.r2Key ?? ""),
-      featuredInCarousel: asBool(r.featuredInCarousel),
-      sortOrder: Number(r.sortOrder ?? 10),
-    }));
-    cachedGallery = { records, exp: now + GALLERY_TTL_MS };
-    return records;
+    inFlightGallery = (async () => {
+      const db = await getD1();
+      const res = await db
+        .prepare(
+          `SELECT id, kind, title, marathi, category, caption, src, youtubeEmbedUrl, mp4Url, r2Key, featuredInCarousel, sortOrder
+           FROM GalleryItem
+           ORDER BY sortOrder ASC, id DESC`
+        )
+        .all<Record<string, unknown>>();
+      const records: GalleryRecord[] = (res.results ?? []).map((r) => ({
+        id: Number(r.id),
+        kind: r.kind === "video" ? "video" : "photo",
+        title: String(r.title ?? ""),
+        marathi: String(r.marathi ?? ""),
+        category: String(r.category ?? "Thalis & Curries"),
+        caption: String(r.caption ?? ""),
+        src: String(r.src ?? ""),
+        youtubeEmbedUrl: String(r.youtubeEmbedUrl ?? ""),
+        mp4Url: String(r.mp4Url ?? ""),
+        r2Key: String(r.r2Key ?? ""),
+        featuredInCarousel: asBool(r.featuredInCarousel),
+        sortOrder: Number(r.sortOrder ?? 10),
+      }));
+      cachedGallery = { records, exp: Date.now() + GALLERY_TTL_MS };
+      return records;
+    })().finally(() => {
+      inFlightGallery = null;
+    });
+    return await inFlightGallery;
   } catch {
     return [
       ...GALLERY_PHOTOS.map((p, idx) => ({

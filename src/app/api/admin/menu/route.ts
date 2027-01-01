@@ -10,7 +10,7 @@ export async function GET() {
   const session = await getAdminSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const catalog = await getMenuCatalog();
-  return NextResponse.json(catalog);
+  return NextResponse.json(catalog, { headers: { "Cache-Control": "private, no-store" } });
 }
 
 export async function POST(request: Request) {

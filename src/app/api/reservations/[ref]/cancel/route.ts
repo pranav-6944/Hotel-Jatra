@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { getD1 } from "@/lib/d1";
 import { hashToken, safeEqualHex } from "@/lib/crypto";
+import { invalidateFloorCache } from "@/lib/reservations-service";
 
 export async function PATCH(
   request: Request,
@@ -39,6 +40,7 @@ export async function PATCH(
       )
       .bind(crypto.randomUUID(), row.id, row.status, nowIso),
   ]);
+  invalidateFloorCache();
 
   return NextResponse.json({ refCode: row.refCode, status: "CANCELLED" });
 }

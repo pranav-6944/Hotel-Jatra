@@ -4,7 +4,7 @@ import { getD1 } from "@/lib/d1";
 import { validateBookingWindow } from "@/lib/booking-rules";
 import { generateManageToken, generateRefCode, hashToken } from "@/lib/crypto";
 import { checkRateLimit, clientIp } from "@/lib/rate-limit";
-import { getPublicSettings, releaseExpiredReservations } from "@/lib/reservations-service";
+import { getPublicSettings, invalidateFloorCache, releaseExpiredReservations } from "@/lib/reservations-service";
 import { createReservationSchema } from "@/lib/validators";
 import { buildWhatsAppUrl, formatReservationMessage } from "@/lib/whatsapp";
 
@@ -175,6 +175,7 @@ export async function POST(request: Request) {
     )
     .bind(crypto.randomUUID(), id, `Guest booked table ${table.code} without login.`, nowIso)
     .run();
+  invalidateFloorCache();
 
   const message = formatReservationMessage({
     restaurantName: settings.name,

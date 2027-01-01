@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getD1 } from "@/lib/d1";
 import { getAdminSession, isSameOrigin } from "@/lib/auth";
 import { adminTablePatchSchema } from "@/lib/validators";
+import { invalidateFloorCache } from "@/lib/reservations-service";
 
 export async function PATCH(
   request: Request,
@@ -36,5 +37,6 @@ export async function PATCH(
 
   const db = await getD1();
   await db.prepare(`UPDATE DiningTable SET ${fields.join(", ")} WHERE id = ?`).bind(...vals).run();
+  invalidateFloorCache();
   return NextResponse.json({ ok: true, id: tableId });
 }

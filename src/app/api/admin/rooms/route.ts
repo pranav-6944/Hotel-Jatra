@@ -68,7 +68,7 @@ export async function GET() {
       status: String(b.status),
       notes: String(b.notes ?? ""),
     })),
-  });
+  }, { headers: { "Cache-Control": "private, no-store" } });
 }
 
 export async function POST(request: Request) {

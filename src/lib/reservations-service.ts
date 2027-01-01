@@ -43,23 +43,51 @@ export interface PublicFloorTable {
   nextBooking: { startAt: string; endAt: string } | null;
 }
 
-// Per-isolate micro-cache eliminates repeated remote D1 round-trips on every page click
+// Per-isolate micro-cache + in-flight dedupe eliminates D1 round-trips & thundering herds
 const SETTINGS_TTL_MS = 60_000;
 const MENU_TTL_MS = 60_000;
+const FLOOR_TTL_MS = 5_000;
 const EXPIRE_SWEEP_MS = 30_000;
 const CLEANUP_SWEEP_MS = 6 * 60 * 60_000;
 
+export interface LiveFloorPayload {
+  settings: {
+    maxAdvanceHours: number;
+    slotDurationMin: number;
+    gracePeriodMin: number;
+  };
+  windowStart: string;
+  windowEnd: string;
+  summary: {
+    total: number;
+    empty: number;
+    reserved: number;
+    seated: number;
+    hold: number;
+  };
+  tables: PublicFloorTable[];
+}
+
 let cachedSettings: { data: SettingsRow; exp: number } | null = null;
+let inFlightSettings: Promise<SettingsRow> | null = null;
 let cachedMenu: { categories: MenuCategoryDTO[]; items: MenuItemDTO[]; exp: number } | null = null;
+let inFlightMenu: Promise<{ categories: MenuCategoryDTO[]; items: MenuItemDTO[] }> | null = null;
+let cachedDefaultFloor: { data: LiveFloorPayload; exp: number } | null = null;
+let inFlightDefaultFloor: Promise<LiveFloorPayload> | null = null;
 let lastExpireSweepMs = 0;
 let lastCleanupSweepMs = 0;
 
 export function invalidateSettingsCache() {
   cachedSettings = null;
+  cachedDefaultFloor = null;
 }
 
 export function invalidateMenuCache() {
   cachedMenu = null;
+}
+
+export function invalidateFloorCache() {
+  cachedDefaultFloor = null;
 }
 
 export async function getPublicSettings(): Promise<SettingsRow> {
@@ -67,22 +95,32 @@ export async function getPublicSettings(): Promise<SettingsRow> {
   if (cachedSettings && cachedSettings.exp > now) {
     return cachedSettings.data;
   }
-  const db = await getD1();
-  const row = await db
-    .prepare("SELECT * FROM RestaurantSettings WHERE id = 1 LIMIT 1")
-    .first<Record<string, unknown>>();
-  if (row) {
-    const mapped = mapSettings(row);
-    cachedSettings = { data: mapped, exp: now + SETTINGS_TTL_MS };
+  if (inFlightSettings) return inFlightSettings;
+
+  inFlightSettings = (async () => {
+    const db = await getD1();
+    const row = await db
+      .prepare("SELECT * FROM RestaurantSettings WHERE id = 1 LIMIT 1")
+      .first<Record<string, unknown>>();
+    if (row) {
+      const mapped = mapSettings(row);
+      cachedSettings = { data: mapped, exp: Date.now() + SETTINGS_TTL_MS };
+      return mapped;
+    }
+    await db.prepare("INSERT OR IGNORE INTO RestaurantSettings (id) VALUES (1)").run();
+    const fresh = await db
+      .prepare("SELECT * FROM RestaurantSettings WHERE id = 1 LIMIT 1")
+      .first<Record<string, unknown>>();
+    const mapped = mapSettings(fresh ?? {});
+    cachedSettings = { data: mapped, exp: Date.now() + SETTINGS_TTL_MS };
     return mapped;
+  })();
+
+  try {
+    return await inFlightSettings;
+  } finally {
+    inFlightSettings = null;
   }
-  await db.prepare("INSERT OR IGNORE INTO RestaurantSettings (id) VALUES (1)").run();
-  const fresh = await db
-    .prepare("SELECT * FROM RestaurantSettings WHERE id = 1 LIMIT 1")
-    .first<Record<string, unknown>>();
-  const mapped = mapSettings(fresh ?? {});
-  cachedSettings = { data: mapped, exp: now + SETTINGS_TTL_MS };
-  return mapped;
 }
 
 export async function getMenuCatalog(options?: { onlyAvailable?: boolean; onlySignature?: boolean }) {
@@ -94,50 +132,60 @@ export async function getMenuCatalog(options?: { onlyAvailable?: boolean; onlySi
     categories = cachedMenu.categories;
     allItems = cachedMenu.items;
   } else {
-    const db = await getD1();
-    const [catRes, itemRes] = await Promise.all([
-      db
-        .prepare("SELECT id, slug, name, marathiName, sortOrder FROM MenuCategory ORDER BY sortOrder ASC")
-        .all<Record<string, unknown>>(),
-      db
-        .prepare(
-          `SELECT m.*, c.slug AS catSlug, c.name AS catName
-           FROM MenuItem m
-           INNER JOIN MenuCategory c ON c.id = m.categoryId
-           ORDER BY m.sortOrder ASC, m.name ASC`
-        )
-        .all<Record<string, unknown>>(),
-    ]);
+    if (!inFlightMenu) {
+      inFlightMenu = (async () => {
+        const db = await getD1();
+        const [catRes, itemRes] = await Promise.all([
+          db
+            .prepare("SELECT id, slug, name, marathiName, sortOrder FROM MenuCategory ORDER BY sortOrder ASC")
+            .all<Record<string, unknown>>(),
+          db
+            .prepare(
+              `SELECT m.*, c.slug AS catSlug, c.name AS catName
+               FROM MenuItem m
+               INNER JOIN MenuCategory c ON c.id = m.categoryId
+               ORDER BY m.sortOrder ASC, m.name ASC`
+            )
+            .all<Record<string, unknown>>(),
+        ]);
 
-    categories = (catRes.results ?? []).map((r) => ({
-      id: Number(r.id),
-      slug: String(r.slug),
-      name: String(r.name),
-      marathiName: String(r.marathiName),
-      sortOrder: Number(r.sortOrder),
-    }));
+        const cats = (catRes.results ?? []).map((r) => ({
+          id: Number(r.id),
+          slug: String(r.slug),
+          name: String(r.name),
+          marathiName: String(r.marathiName),
+          sortOrder: Number(r.sortOrder),
+        }));
 
-    allItems = (itemRes.results ?? []).map((r) => ({
-      id: Number(r.id),
-      slug: String(r.slug),
-      categoryId: Number(r.categoryId),
-      category: {
-        id: Number(r.categoryId),
-        slug: String(r.catSlug),
-        name: String(r.catName),
-      },
-      name: String(r.name),
-      marathiName: String(r.marathiName ?? ""),
-      description: String(r.description ?? ""),
-      priceInr: Number(r.priceInr),
-      dietType: String(r.dietType),
-      spiceLevel: Number(r.spiceLevel ?? 1),
-      isSignature: asBool(r.isSignature),
-      isAvailable: asBool(r.isAvailable),
-      sortOrder: Number(r.sortOrder ?? 0),
-    }));
+        const list = (itemRes.results ?? []).map((r) => ({
+          id: Number(r.id),
+          slug: String(r.slug),
+          categoryId: Number(r.categoryId),
+          category: {
+            id: Number(r.categoryId),
+            slug: String(r.catSlug),
+            name: String(r.catName),
+          },
+          name: String(r.name),
+          marathiName: String(r.marathiName ?? ""),
+          description: String(r.description ?? ""),
+          priceInr: Number(r.priceInr),
+          dietType: String(r.dietType),
+          spiceLevel: Number(r.spiceLevel ?? 1),
+          isSignature: asBool(r.isSignature),
+          isAvailable: asBool(r.isAvailable),
+          sortOrder: Number(r.sortOrder ?? 0),
+        }));
 
-    cachedMenu = { categories, items: allItems, exp: now + MENU_TTL_MS };
+        cachedMenu = { categories: cats, items: list, exp: Date.now() + MENU_TTL_MS };
+        return { categories: cats, items: list };
+      })().finally(() => {
+        inFlightMenu = null;
+      });
+    }
+    const loaded = await inFlightMenu;
+    categories = loaded.categories;
+    allItems = loaded.items;
   }
 
   let items = allItems;
@@ -213,103 +261,132 @@ export async function cleanupOldReservations(retentionDays = 7): Promise<number>
   return Number(res.meta?.changes ?? 0);
 }
 
-export async function getLiveFloorStatus(requestedStart?: Date, requestedDurationMin?: number) {
-  const settings = await getPublicSettings();
-  await releaseExpiredReservations(settings.gracePeriodMin);
+export async function getLiveFloorStatus(
+  requestedStart?: Date,
+  requestedDurationMin?: number
+): Promise<LiveFloorPayload> {
+  const isDefaultWindow =
+    (!requestedStart || Number.isNaN(requestedStart.getTime())) && !requestedDurationMin;
 
-  const db = await getD1();
-  const now = new Date();
-  const allowedDurations = [30, 60, 90, 120, 180, 240, 360, 480, 720, 1440];
-  const slotDurationMin =
-    requestedDurationMin && allowedDurations.includes(requestedDurationMin)
-      ? requestedDurationMin
-      : settings.slotDurationMin;
-  const policy: BookingPolicy = {
-    maxAdvanceHours: settings.maxAdvanceHours,
-    slotDurationMin,
-    gracePeriodMin: settings.gracePeriodMin,
-  };
-
-  const windowStart =
-    requestedStart && !Number.isNaN(requestedStart.getTime()) ? requestedStart : now;
-  const windowEnd = new Date(windowStart.getTime() + policy.slotDurationMin * 60_000);
-  const lookaheadEnd = new Date(now.getTime() + Math.max(settings.maxAdvanceHours, 24) * 60 * 60_000);
-
-  const [tablesRes, activeRes] = await Promise.all([
-    db
-      .prepare(
-        "SELECT * FROM DiningTable WHERE isActive = 1 ORDER BY zone ASC, gridRow ASC, gridCol ASC"
-      )
-      .all<Record<string, unknown>>(),
-    db
-      .prepare(
-        `SELECT tableId, startAt, endAt, status FROM Reservation
-         WHERE status IN ('PENDING', 'CONFIRMED', 'SEATED')
-           AND endAt > ? AND startAt <= ?
-         ORDER BY startAt ASC`
-      )
-      .bind(windowStart.toISOString(), lookaheadEnd.toISOString())
-      .all<{ tableId: number; startAt: string; endAt: string; status: string }>(),
-  ]);
-
-  const byTable = new Map<number, { tableId: number; startAt: Date; endAt: Date; status: string }[]>();
-  const nextByTable = new Map<number, { startAt: string; endAt: string }>();
-  for (const r of activeRes.results ?? []) {
-    const tid = Number(r.tableId);
-    const sDate = new Date(asIso(r.startAt));
-    const eDate = new Date(asIso(r.endAt));
-    if (sDate.getTime() < windowEnd.getTime() && eDate.getTime() > windowStart.getTime()) {
-      const list = byTable.get(tid) ?? [];
-      list.push({
-        tableId: tid,
-        startAt: sDate,
-        endAt: eDate,
-        status: String(r.status),
-      });
-      byTable.set(tid, list);
-    } else if (sDate.getTime() >= windowEnd.getTime() && !nextByTable.has(tid)) {
-      nextByTable.set(tid, { startAt: sDate.toISOString(), endAt: eDate.toISOString() });
+  if (isDefaultWindow) {
+    const nowMs = Date.now();
+    if (cachedDefaultFloor && cachedDefaultFloor.exp > nowMs) {
+      return cachedDefaultFloor.data;
     }
+    if (inFlightDefaultFloor) return inFlightDefaultFloor;
   }
 
-  const floorTables: PublicFloorTable[] = (tablesRes.results ?? []).map((t) => {
-    const tid = Number(t.id);
-    const derived = deriveTableLiveStatus(
-      String(t.manualStatus ?? "OPEN"),
-      byTable.get(tid) ?? [],
-      windowStart,
-      windowEnd
-    );
-    return {
-      id: tid,
-      code: String(t.code),
-      label: String(t.label),
-      zone: String(t.zone),
-      capacity: Number(t.capacity),
-      gridRow: Number(t.gridRow ?? 1),
-      gridCol: Number(t.gridCol ?? 1),
-      liveStatus: derived.status,
-      nextBooking: nextByTable.get(tid) ?? null,
+  const compute = async (): Promise<LiveFloorPayload> => {
+    const settings = await getPublicSettings();
+    await releaseExpiredReservations(settings.gracePeriodMin);
+
+    const db = await getD1();
+    const now = new Date();
+    const allowedDurations = [30, 60, 90, 120, 180, 240, 360, 480, 720, 1440];
+    const slotDurationMin =
+      requestedDurationMin && allowedDurations.includes(requestedDurationMin)
+        ? requestedDurationMin
+        : settings.slotDurationMin;
+    const policy: BookingPolicy = {
+      maxAdvanceHours: settings.maxAdvanceHours,
+      slotDurationMin,
+      gracePeriodMin: settings.gracePeriodMin,
     };
-  });
 
-  const summary = {
-    total: floorTables.length,
-    empty: floorTables.filter((t) => t.liveStatus === "EMPTY").length,
-    reserved: floorTables.filter((t) => t.liveStatus === "RESERVED").length,
-    seated: floorTables.filter((t) => t.liveStatus === "SEATED").length,
-    hold: floorTables.filter((t) => t.liveStatus === "HOLD" || t.liveStatus === "CLEANING").length,
+    const windowStart =
+      requestedStart && !Number.isNaN(requestedStart.getTime()) ? requestedStart : now;
+    const windowEnd = new Date(windowStart.getTime() + policy.slotDurationMin * 60_000);
+    const lookaheadEnd = new Date(now.getTime() + Math.max(settings.maxAdvanceHours, 24) * 60 * 60_000);
+
+    const [tablesRes, activeRes] = await Promise.all([
+      db
+        .prepare(
+          "SELECT * FROM DiningTable WHERE isActive = 1 ORDER BY zone ASC, gridRow ASC, gridCol ASC"
+        )
+        .all<Record<string, unknown>>(),
+      db
+        .prepare(
+          `SELECT tableId, startAt, endAt, status FROM Reservation
+           WHERE status IN ('PENDING', 'CONFIRMED', 'SEATED')
+             AND endAt > ? AND startAt <= ?
+           ORDER BY startAt ASC`
+        )
+        .bind(windowStart.toISOString(), lookaheadEnd.toISOString())
+        .all<{ tableId: number; startAt: string; endAt: string; status: string }>(),
+    ]);
+
+    const byTable = new Map<number, { tableId: number; startAt: Date; endAt: Date; status: string }[]>();
+    const nextByTable = new Map<number, { startAt: string; endAt: string }>();
+    for (const r of activeRes.results ?? []) {
+      const tid = Number(r.tableId);
+      const sDate = new Date(asIso(r.startAt));
+      const eDate = new Date(asIso(r.endAt));
+      if (sDate.getTime() < windowEnd.getTime() && eDate.getTime() > windowStart.getTime()) {
+        const list = byTable.get(tid) ?? [];
+        list.push({
+          tableId: tid,
+          startAt: sDate,
+          endAt: eDate,
+          status: String(r.status),
+        });
+        byTable.set(tid, list);
+      } else if (sDate.getTime() >= windowEnd.getTime() && !nextByTable.has(tid)) {
+        nextByTable.set(tid, { startAt: sDate.toISOString(), endAt: eDate.toISOString() });
+      }
+    }
+
+    const floorTables: PublicFloorTable[] = (tablesRes.results ?? []).map((t) => {
+      const tid = Number(t.id);
+      const derived = deriveTableLiveStatus(
+        String(t.manualStatus ?? "OPEN"),
+        byTable.get(tid) ?? [],
+        windowStart,
+        windowEnd
+      );
+      return {
+        id: tid,
+        code: String(t.code),
+        label: String(t.label),
+        zone: String(t.zone),
+        capacity: Number(t.capacity),
+        gridRow: Number(t.gridRow ?? 1),
+        gridCol: Number(t.gridCol ?? 1),
+        liveStatus: derived.status,
+        nextBooking: nextByTable.get(tid) ?? null,
+      };
+    });
+
+    const summary = {
+      total: floorTables.length,
+      empty: floorTables.filter((t) => t.liveStatus === "EMPTY").length,
+      reserved: floorTables.filter((t) => t.liveStatus === "RESERVED").length,
+      seated: floorTables.filter((t) => t.liveStatus === "SEATED").length,
+      hold: floorTables.filter((t) => t.liveStatus === "HOLD" || t.liveStatus === "CLEANING").length,
+    };
+
+    const payload: LiveFloorPayload = {
+      settings: {
+        maxAdvanceHours: policy.maxAdvanceHours,
+        slotDurationMin: policy.slotDurationMin,
+        gracePeriodMin: policy.gracePeriodMin,
+      },
+      windowStart: windowStart.toISOString(),
+      windowEnd: windowEnd.toISOString(),
+      summary,
+      tables: floorTables,
+    };
+
+    if (isDefaultWindow) {
+      cachedDefaultFloor = { data: payload, exp: Date.now() + FLOOR_TTL_MS };
+    }
+    return payload;
   };
 
-  return {
-    settings: {
-      maxAdvanceHours: policy.maxAdvanceHours,
-      slotDurationMin: policy.slotDurationMin,
-      gracePeriodMin: policy.gracePeriodMin,
-    },
-    windowStart: windowStart.toISOString(),
-    windowEnd: windowEnd.toISOString(),
-    summary,
-    tables: floorTables,
-  };
+  if (isDefaultWindow) {
+    inFlightDefaultFloor = compute().finally(() => {
+      inFlightDefaultFloor = null;
+    });
+    return inFlightDefaultFloor;
+  }
+  return compute();
 }
